@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubemeadow</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="debug" class="hidden"></div>
+  <div id="toast"></div>
+  <div id="hotbar"></div>
+</div>
+
+<div id="menu">
+  <div class="panel">
+    <h1>CUBEMEADOW</h1>
+    <p class="sub">An open-source voxel sandbox</p>
+
+    <button id="btn-continue">Continue World</button>
+    <div class="row">
+      <input id="seed" type="text" placeholder="World seed (optional)" maxlength="24">
+      <button id="btn-new">New World</button>
+    </div>
+    <button id="btn-save" class="hidden">Save Now</button>
+    <div class="row">
+      <button id="btn-export">Export Save</button>
+      <button id="btn-import">Import Save</button>
+      <button id="btn-delete" class="danger">Delete Save</button>
+    </div>
+    <input id="file" type="file" accept=".json,application/json" class="hidden">
+    <p id="status"></p>
+
+    <div class="controls">
+      <b>Controls</b><br>
+      <span>WASD</span> move &nbsp; <span>Space</span> jump &nbsp; <span>Shift</span> sprint<br>
+      <span>Left click</span> break &nbsp; <span>Right click</span> place &nbsp; <span>Middle click</span> pick block<br>
+      <span>1-9 / Wheel</span> hotbar &nbsp; <span>F</span> toggle fly (Space up, C down)<br>
+      <span>F3</span> debug &nbsp; <span>Esc</span> pause menu<br>
+      Progress autosaves every 15 seconds in your browser.
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/noise.js"></script>
+<script src="js/blocks.js"></script>
+<script src="js/world.js"></script>
+<script src="js/save.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
