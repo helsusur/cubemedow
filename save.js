@@ -1,4 +1,5 @@
 // Persistent save system (localStorage) plus export/import to a .json file.
+// v1 saves (single dimension) still load; v2 stores edits per dimension.
 const Save = {
   KEY: 'cubemeadow_save_v1',
 
@@ -21,7 +22,10 @@ const Save = {
   remove() { try { localStorage.removeItem(this.KEY); } catch (e) {} },
 
   valid(d) {
-    return d && d.v === 1 && typeof d.seed === 'number' && d.player && typeof d.player.x === 'number' && d.edits && typeof d.edits === 'object';
+    if (!d || typeof d.seed !== 'number' || !d.player || typeof d.player.x !== 'number') return false;
+    if (d.v === 2) return !!d.dims && typeof d.dims === 'object';
+    if (d.v === 1) return !!d.edits && typeof d.edits === 'object';
+    return false;
   },
 
   exportFile(data) {
