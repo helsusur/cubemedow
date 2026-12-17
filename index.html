@@ -10,10 +10,20 @@
 <canvas id="game"></canvas>
 
 <div id="hud" class="hidden">
+  <div id="portalfx"></div>
   <div id="crosshair"></div>
   <div id="debug" class="hidden"></div>
+  <div id="mp-hud" class="hidden"></div>
   <div id="toast"></div>
   <div id="hotbar"></div>
+</div>
+
+<div id="inventory" class="hidden">
+  <div class="panel inv">
+    <h2>Blocks</h2>
+    <div id="invgrid"></div>
+    <p class="note">Click a block to put it in your selected hotbar slot. Press E to close.</p>
+  </div>
 </div>
 
 <div id="menu">
@@ -23,7 +33,7 @@
 
     <button id="btn-continue">Continue World</button>
     <div class="row">
-      <input id="seed" type="text" placeholder="World seed (optional)" maxlength="24">
+      <input id="seed" class="in" type="text" placeholder="World seed (optional)" maxlength="24">
       <button id="btn-new">New World</button>
     </div>
     <button id="btn-save" class="hidden">Save Now</button>
@@ -33,25 +43,42 @@
       <button id="btn-delete" class="danger">Delete Save</button>
     </div>
     <input id="file" type="file" accept=".json,application/json" class="hidden">
+
+    <div class="mp">
+      <b>Multiplayer</b>
+      <div class="row">
+        <input id="name" class="in" type="text" placeholder="Your name" maxlength="12">
+        <button id="btn-host">Host Game</button>
+      </div>
+      <div class="row">
+        <input id="code" class="in" type="text" placeholder="Room code" maxlength="6">
+        <button id="btn-join">Join Game</button>
+      </div>
+      <div id="codebox" class="hidden"><span>Room code</span> <strong id="codeval"></strong> <button id="btn-copy">Copy</button></div>
+      <button id="btn-leave" class="danger hidden">Leave Game</button>
+      <p class="note">Peer-to-peer: the host's browser is the server. Guests play in the host's world; their own save is untouched.</p>
+    </div>
+
     <p id="status"></p>
 
     <div class="controls">
       <b>Controls</b><br>
       <span>WASD</span> move &nbsp; <span>Space</span> jump &nbsp; <span>Shift</span> sprint<br>
+      <span>Double-tap Space</span> or <span>F</span> fly (Space up, C down)<br>
       <span>Left click</span> break &nbsp; <span>Right click</span> place &nbsp; <span>Middle click</span> pick block<br>
-      <span>1-9 / Wheel</span> hotbar &nbsp; <span>F</span> toggle fly (Space up, C down)<br>
-      <span>F3</span> debug &nbsp; <span>Esc</span> pause menu<br>
-      Progress autosaves every 15 seconds in your browser.
+      <span>1-9 / Wheel</span> hotbar &nbsp; <span>E</span> all blocks &nbsp; <span>F3</span> debug<br>
+      <b>Emberdeep gate:</b> build a 4 wide x 5 tall frame of <span>Nightglass</span> (2x3 hole inside). Placing the last block lights it. Stand inside to travel.
     </div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="noise.js"></script>
 <script src="blocks.js"></script>
 <script src="world.js"></script>
 <script src="save.js"></script>
+<script src="net.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
-
