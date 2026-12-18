@@ -2,12 +2,18 @@
 // acts as the server and guests connect with a short room code.
 const Net = {
   PREFIX: 'cubemeadow-',
-  peer: null, role: null, code: '', name: 'Player',
+  peer: null, role: null, code: '', name: 'Player', skin: null,
   conns: new Map(),      // host: guest peer id -> DataConnection
   hostConn: null,        // guest: connection to the host
   onMessage: null,       // (msg) => void   gameplay messages (p, blk, bye)
   onWelcomeReq: null,    // host: (guestId) => welcome message
   onCount: null,
+
+  cleanSkin(s) {
+    const col = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : d;
+    s = s || {};
+    return { s: col(s.s, '#3a7bd5'), p: col(s.p, '#3b3f5a'), t: Math.max(0, Math.min(5, s.t | 0)), h: Math.max(0, Math.min(2, s.h | 0)) };
+  },
 
   available() { return typeof Peer !== 'undefined'; },
 
@@ -44,6 +50,7 @@ const Net = {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') {
       conn.pname = String(m.n || 'Player').slice(0, 12);
+      conn.skin = Net.cleanSkin(m.sk);
       this.conns.set(conn.peer, conn);
       try { conn.send(this.onWelcomeReq(conn.peer)); } catch (e) {}
       if (this.onCount) this.onCount();
@@ -52,7 +59,7 @@ const Net = {
     if (!this.conns.has(conn.peer)) return;
     if (m.t !== 'p' && m.t !== 'blk') return;
     m.id = conn.peer;
-    if (m.t === 'p') m.n = conn.pname;
+    if (m.t === 'p') { m.n = conn.pname; m.sk = conn.skin; }
     for (const [id, c] of this.conns) if (id !== conn.peer && c.open) { try { c.send(m); } catch (e) {} }
     if (this.onMessage) this.onMessage(m);
   },
@@ -87,7 +94,7 @@ const Net = {
     peer.on('open', () => {
       const conn = peer.connect(this.PREFIX + code, { reliable: true });
       this.hostConn = conn;
-      conn.on('open', () => { try { conn.send({ t: 'hello', n: this.name }); } catch (e) {} });
+      conn.on('open', () => { try { conn.send({ t: 'hello', n: this.name, sk: this.skin }); } catch (e) {} });
       conn.on('data', (m) => {
         if (!m || typeof m !== 'object') return;
         if (m.t === 'welcome') {
