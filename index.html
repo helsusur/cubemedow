@@ -1,8 +1,9 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cubemeadow</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -11,37 +12,18 @@
 
 <div id="hud" class="hidden">
   <div id="portalfx"></div>
-  <div id="waterfx"></div>
-  <div id="hurtfx"></div>
   <div id="crosshair"></div>
   <div id="debug" class="hidden"></div>
   <div id="mp-hud" class="hidden"></div>
   <div id="toast"></div>
-  <div id="breakbar" class="hidden"><div id="breakfill"></div></div>
-  <div id="bars"></div>
   <div id="hotbar"></div>
-
-  <div id="touchlook"></div>
-  <div id="joy"><div id="joyknob"></div></div>
-  <div id="tbtns">
-    <button id="tb-jump">&#9650;</button>
-    <button id="tb-down">&#9660;</button>
-    <button id="tb-break">&#9935;</button>
-    <button id="tb-place">&#9635;</button>
-    <button id="tb-inv">&#127890;</button>
-    <button id="tb-cam">&#128247;</button>
-    <button id="tb-menu">&#9776;</button>
-  </div>
 </div>
 
 <div id="inventory" class="hidden">
   <div class="panel inv">
-    <h2>Inventory &amp; Crafting</h2>
+    <h2>Blocks</h2>
     <div id="invgrid"></div>
-    <h3>Crafting</h3>
-    <div id="craftlist"></div>
-    <p class="note">Click an item to put it in your selected hotbar slot. Press E to close.</p>
-    <button id="inv-close">Close</button>
+    <p class="note">Click a block to put it in your selected hotbar slot. Press E to close.</p>
   </div>
 </div>
 
@@ -55,11 +37,6 @@
       <input id="seed" class="in" type="text" placeholder="World seed (optional)" maxlength="24">
       <button id="btn-new">New World</button>
     </div>
-    <div class="row">
-      <button id="btn-mode">Mode: Creative</button>
-      <button id="btn-music">Music: On</button>
-    </div>
-    <div class="row vol"><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.05" value="0.6"></div>
     <button id="btn-save" class="hidden">Save Now</button>
     <div class="row">
       <button id="btn-export">Export Save</button>
@@ -69,55 +46,9 @@
     <input id="file" type="file" accept=".json,application/json" class="hidden">
 
     <div class="mp">
-      <b>Your character</b>
-      <div class="row skin">
-        <label>Shirt <input id="skinShirt" type="color" value="#3a7bd5"></label>
-        <label>Pants <input id="skinPants" type="color" value="#3b3f5a"></label>
-        <label>Skin <select id="skinTone"><option value="0">Light</option><option value="1">Tan</option><option value="2">Brown</option><option value="3">Dark</option><option value="4">Pale</option><option value="5">Green</option></select></label>
-        <label>Hat <select id="skinHat"><option value="0">None</option><option value="1">Cap</option><option value="2">Crown</option></select></label>
-      </div>
-    </div>
-
-    <div class="mp">
       <b>Multiplayer</b>
       <div class="row">
         <input id="name" class="in" type="text" placeholder="Your name" maxlength="12">
         <button id="btn-host">Host Game</button>
       </div>
-      <div class="row">
-        <input id="code" class="in" type="text" placeholder="Room code" maxlength="6">
-        <button id="btn-join">Join Game</button>
-      </div>
-      <div id="codebox" class="hidden"><span>Room code</span> <strong id="codeval"></strong> <button id="btn-copy">Copy</button></div>
-      <button id="btn-leave" class="danger hidden">Leave Game</button>
-      <p class="note">Peer-to-peer: the host's browser is the server. Guests play in the host's world; their own save is untouched. Mobs are not shared between players.</p>
-    </div>
-
-    <p id="status"></p>
-
-    <div class="controls">
-      <b>Controls</b><br>
-      <span>WASD</span> move &nbsp; <span>Space</span> jump / swim &nbsp; <span>Shift</span> sprint<br>
-      <span>Double-tap Space</span> or <span>F</span> fly (creative) &nbsp; <span>C</span> down<br>
-      <span>Left click</span> break / attack &nbsp; <span>Right click</span> place / use / eat / flip lever<br>
-      <span>1-9 / Wheel</span> hotbar &nbsp; <span>E</span> inventory &amp; crafting &nbsp; <span>F5</span> camera angle<br>
-      <span>M</span> music &nbsp; <span>F3</span> debug &nbsp; <span>Esc</span> pause menu<br>
-      <b>Emberdeep gate:</b> build a 4 wide x 5 tall frame of <span>Nightglass</span>; the last block lights it.<br>
-      <b>Circuits:</b> Spark Conduit carries power from a Lever to Lamps. <b>Furnace:</b> right-click while holding sand, cobble, dirt, gravel or raw meat (needs a log or planks as fuel in survival).<br>
-      <b>Touch:</b> left stick moves, drag the right side to look, use the on-screen buttons.
-    </div>
-  </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="noise.js"></script>
-<script src="blocks.js"></script>
-<script src="world.js"></script>
-<script src="audio.js"></script>
-<script src="mobs.js"></script>
-<script src="save.js"></script>
-<script src="net.js"></script>
-<script src="main.js"></script>
-</body>
-</html>
+     
