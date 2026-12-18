@@ -80,5 +80,24 @@
 <script src="save.js"></script>
 <script src="net.js"></script>
 <script src="main.js"></script>
+  <audio id="bgmusic"
+       src="https://github.com/helsusur/cubemedow/raw/refs/heads/main/1-03.%20Subwoofer%20Lullaby.mp3"
+       autoplay
+       loop>
+</audio>
+
+<script>
+window.addEventListener("load", () => {
+    const music = document.getElementById("bgmusic");
+
+    music.volume = 0.35;
+    music.play().catch(() => {
+        // Browser autoplay restrictions: start on first interaction.
+        document.addEventListener("click", () => {
+            music.play();
+        }, { once: true });
+    });
+});
+</script>
 </body>
 </html>
