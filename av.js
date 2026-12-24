@@ -56,7 +56,7 @@
     .aero-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
     .aero-status{margin:0 0 16px;font-size:12px;color:#c1d0df;overflow-wrap:anywhere}
     .aero-shelf{min-height:174px;padding:12px 16px 0;margin:0 0 38px;display:flex;align-items:flex-end;gap:9px;overflow-x:auto;background:linear-gradient(90deg,#55371f,#98683c 15%,#754624 50%,#a77748 85%,#4c301d);border:1px solid #c49a6b;border-bottom:12px solid #422919;border-radius:4px;box-shadow:0 10px 15px #0009,inset 0 2px 5px #ffffff38}
-    .aero-book{position:relative;flex:0 0 75px;height:135px;margin:0;padding:12px 5px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff5dc;font:bold 12px Georgia,serif;text-align:center;text-shadow:0 2px 3px #000;cursor:pointer;border:1px solid #ffffff50;border-radius:3px 5px 0 0;box-shadow:inset 4px 0 5px #ffffff26,inset -4px 0 5px #0005,3px 0 5px #0007;background:linear-gradient(90deg,#0005,transparent 18%,#ffffff20 45%,transparent 75%,#0005),var(--book-color,#37536a);writing-mode:vertical-rl;transition:transform .15s,filter .15s}
+    .aero-book{position:relative;flex:0 0 75px;height:135px;margin:0;padding:12px 5px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff5dc;font: bold 12px Georgia,serif;text-align:center;text-shadow:0 2px 3px #000;cursor:pointer;border:1px solid #ffffff50;border-radius:3px 5px 0 0;box-shadow:inset 4px 0 5px #ffffff26,inset -4px 0 5px #0005,3px 0 5px #0007;background:linear-gradient(90deg,#0005,transparent 18%,#ffffff20 45%,transparent 75%,#0005),var(--book-color,#37536a);writing-mode:vertical-rl;transition:transform .15s,filter .15s}
     .aero-book:hover{transform:translateY(-10px);filter:brightness(1.25)}
     .aero-book:before{content:"";position:absolute;left:4px;right:4px;top:7px;height:2px;background:#ffffff6b}
     .aero-book:after{content:"";position:absolute;bottom:8px;left:5px;right:5px;height:2px;background:#ffffff65}
@@ -72,7 +72,7 @@
   `;
 
   script.parentNode.insertBefore(root, script);
-  root.appendChild(style);
+  document.head.appendChild(style);
 
   let dbPromise = null;
   let pdf = null;
