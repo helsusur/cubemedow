@@ -1,269 +1,375 @@
 
-(function () {
+(() => {
+  "use strict";
+
   const script = document.currentScript;
+  if (!script) return;
 
-  const pdfURL = script.getAttribute("filesrc");
-  const widthValue = script.getAttribute("width") || "devicewidth";
-  const heightValue = script.getAttribute("height") || "750";
+  const pdfUrl = script.getAttribute("filesrc");
+  const widthValue = (script.getAttribute("width") || "devicewidth").trim().toLowerCase();
+  const heightValue = (script.getAttribute("height") || "750").trim().toLowerCase();
 
-  const width = widthValue.toLowerCase() === "devicewidth"
-    ? "100%"
-    : Number(widthValue) + "px";
-
-  const height = Number(heightValue) + "px";
-
-  if (!pdfURL) {
-    console.error("Aero PDF: Missing filesrc.");
+  if (!pdfUrl) {
+    console.error("Aero Viewer: Missing filesrc attribute.");
     return;
   }
 
-  if (!/^\d+$/.test(heightValue) ||
-      (widthValue.toLowerCase() !== "devicewidth" &&
-       !/^\d+$/.test(widthValue))) {
-    console.error("Aero PDF: Width and height must be pixels or devicewidth.");
-    return;
+  function dimension(value, deviceValue, fallback) {
+    if (value === deviceValue) return fallback;
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0
+      ? `${number}px`
+      : fallback;
   }
+
+  const viewerWidth = dimension(widthValue, "devicewidth", "100%");
+  const viewerHeight = dimension(heightValue, "deviceheight", "100vh");
 
   const root = document.createElement("div");
+  root.className = "aero-pdf-viewer";
 
-  root.style.cssText = `
-    width:${width};
-    height:${height};
-    display:block;
-    overflow:hidden;
-    font-family:'Segoe UI',Tahoma,sans-serif;
-    color:#e7f3ff;
-    isolation:isolate;
-    border:1px solid #7894a9;
-    border-radius:9px;
-    background:#101a27;
-    box-shadow:0 8px 24px #0009,inset 0 1px #fff9;
-  `;
+  root.style.width = viewerWidth;
+  root.style.height = viewerHeight;
 
   root.innerHTML = `
-    <div style="
-      display:flex;align-items:center;gap:10px;
-      flex-wrap:wrap;padding:10px;
-      min-height:49px;
-      background:linear-gradient(180deg,
-        #a8c5d866,#526b8288,#172b40ee,
-        #071322f5,#344e63);
-      border-bottom:1px solid #90b8d5;
-      box-shadow:inset 0 1px #ffffffaa;
-    ">
-      <button data-action="prev">◀</button>
-      <input data-page type="number" min="1" value="1">
-      <span data-count>of 0</span>
-      <button data-action="next">▶</button>
-      <span style="width:1px;height:25px;background:#8195a855"></span>
-      <button data-action="minus">−</button>
-      <span data-zoom>100%</span>
-      <button data-action="plus">＋</button>
-      <button data-action="full">⛶</button>
+    <div class="aero-toolbar">
+      <div class="aero-controls">
+        <button type="button" data-action="prev" title="Previous page">◀</button>
+        <span class="aero-page">
+          <input type="number" min="1" value="1" aria-label="Page number">
+          <span class="aero-total">/ —</span>
+        </span>
+        <button type="button" data-action="next" title="Next page">▶</button>
+      </div>
+
+      <div class="aero-zoom">
+        <button type="button" data-action="minus" title="Zoom out">−</button>
+        <span class="aero-zoom-label">100%</span>
+        <button type="button" data-action="plus" title="Zoom in">+</button>
+      </div>
     </div>
 
-    <div data-status style="
-      height:23px;padding:4px 9px;
-      font-size:11px;color:#c2d7e8;
-      background:linear-gradient(#263b50,#101f30);
-      border-bottom:1px solid #526b80;
-    ">Loading document...</div>
-
-    <div data-area style="
-      height:calc(100% - 75px);
-      overflow:auto;
-      padding:25px 12px;
-      text-align:center;
-      background:
-        radial-gradient(ellipse at 50% 0%,#405b73,transparent 65%),
-        linear-gradient(#172a3e,#0b1725 65%,#070e18);
-    ">
-      <canvas data-canvas style="
-        display:block;margin:0 auto 20px;
-        max-width:100%;height:auto;
-        background:white;
-        border:1px solid #c5d1dc;
-        box-shadow:0 10px 28px #000c;
-      "></canvas>
+    <div class="aero-stage">
+      <div class="aero-loading">Loading document…</div>
+      <canvas></canvas>
     </div>
   `;
 
   const style = document.createElement("style");
-
   style.textContent = `
-    .aero-embed button {
-      cursor:pointer;
-      min-width:29px;
-      height:27px;
-      padding:3px 10px;
-      color:#eaf7ff;
-      font:600 12px 'Segoe UI',sans-serif;
-      text-shadow:0 1px 2px #000;
-      border:1px solid #718ca2;
-      border-radius:4px;
-      background:linear-gradient(180deg,
-        #e2f4ff,#91b4ce 5%,#49657e 15%,
-        #203950 48%,#0b1c30 51%,#7895aa);
-      box-shadow:inset 0 1px #fff9,0 2px 3px #0009;
+    .aero-pdf-viewer {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #eef5ff;
+      background: #171c25;
+      border: 1px solid #65788c;
+      border-radius: 7px;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.22),
+        0 5px 18px rgba(0,0,0,.4);
     }
-    .aero-embed button:hover {
-      border-color:#c0e8ff;
-      background:linear-gradient(#fff,#b6e3fc,#214967,#8cbad4);
-      box-shadow:0 0 7px #8bd6ff88;
+
+    .aero-pdf-viewer *,
+    .aero-pdf-viewer *::before,
+    .aero-pdf-viewer *::after {
+      box-sizing: border-box;
     }
-    .aero-embed input {
-      width:44px;height:24px;
-      padding:3px;text-align:center;
-      color:#f0f8ff;
-      background:linear-gradient(#071321,#263e52);
-      border:1px solid #7791a5;
-      border-radius:3px;
+
+    .aero-pdf-viewer .aero-toolbar {
+      min-height: 47px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background:
+        linear-gradient(180deg,
+          #53677b 0%,
+          #263849 13%,
+          #172532 48%,
+          #101923 50%,
+          #273a4c 100%);
+      border-bottom: 1px solid #080e15;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.32),
+        inset 0 -1px 0 rgba(140,190,230,.15);
     }
-    .aero-embed [data-count],
-    .aero-embed [data-zoom] {
-      font-size:12px;color:#e0f0fc;
-      white-space:nowrap;
+
+    .aero-pdf-viewer .aero-controls,
+    .aero-pdf-viewer .aero-zoom {
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
-    .aero-embed [data-area]::-webkit-scrollbar {
-      width:14px;
+
+    .aero-pdf-viewer button {
+      min-width: 29px;
+      height: 27px;
+      padding: 0 9px;
+      color: #f3f7fc;
+      font: 12px "Segoe UI", sans-serif;
+      cursor: pointer;
+      border: 1px solid #8195a7;
+      border-radius: 4px;
+      background: linear-gradient(
+        180deg,
+        #60798e 0%,
+        #354d62 45%,
+        #1d3041 52%,
+        #405b72 100%
+      );
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.35),
+        0 1px 2px rgba(0,0,0,.5);
+      text-shadow: 0 1px 2px #000;
     }
-    .aero-embed [data-area]::-webkit-scrollbar-track {
-      background:#101c2a;
+
+    .aero-pdf-viewer button:hover {
+      background: linear-gradient(
+        180deg,
+        #8ca9bf,
+        #49677e 48%,
+        #2b455b
+      );
+      border-color: #c1d9eb;
     }
-    .aero-embed [data-area]::-webkit-scrollbar-thumb {
-      border:1px solid #819caf;
-      background:linear-gradient(90deg,#263f56,#91aabb,#354e64);
+
+    .aero-pdf-viewer button:active {
+      background: linear-gradient(180deg, #172633, #40596d);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,.6);
     }
-    .aero-embed:fullscreen {
-      width:100%!important;
-      height:100vh!important;
-      border-radius:0;
+
+    .aero-pdf-viewer button:disabled {
+      opacity: .4;
+      cursor: default;
     }
-    .aero-embed:fullscreen [data-area] {
-      height:calc(100% - 75px)!important;
+
+    .aero-pdf-viewer .aero-page {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .aero-pdf-viewer .aero-page input {
+      width: 43px;
+      height: 25px;
+      padding: 2px 4px;
+      color: #172331;
+      text-align: center;
+      border: 1px solid #9aabba;
+      border-radius: 3px;
+      background: linear-gradient(#fff, #dce5ed);
+      font: 12px "Segoe UI", sans-serif;
+    }
+
+    .aero-pdf-viewer .aero-total {
+      opacity: .85;
+    }
+
+    .aero-pdf-viewer .aero-zoom-label {
+      min-width: 40px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .aero-pdf-viewer .aero-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 24px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at 50% 0%,
+          rgba(103,135,160,.18),
+          transparent 65%),
+        linear-gradient(135deg, #252d38, #111720 70%);
+    }
+
+    .aero-pdf-viewer canvas {
+      display: none;
+      max-width: none;
+      height: auto;
+      background: white;
+      box-shadow:
+        0 5px 22px rgba(0,0,0,.65),
+        0 0 0 1px rgba(255,255,255,.18);
+    }
+
+    .aero-pdf-viewer .aero-loading {
+      margin: auto;
+      color: #c5d4e2;
+      font-size: 13px;
+      text-shadow: 0 1px 3px #000;
+    }
+
+    @media (max-width: 480px) {
+      .aero-pdf-viewer .aero-toolbar {
+        padding: 6px;
+        gap: 5px;
+      }
+
+      .aero-pdf-viewer .aero-stage {
+        padding: 10px;
+      }
     }
   `;
-
-  root.classList.add("aero-embed");
 
   script.parentNode.insertBefore(root, script);
   root.appendChild(style);
 
-  const $ = selector => root.querySelector(selector);
+  const canvas = root.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  const stage = root.querySelector(".aero-stage");
+  const loading = root.querySelector(".aero-loading");
+  const pageInput = root.querySelector("input");
+  const totalLabel = root.querySelector(".aero-total");
+  const zoomLabel = root.querySelector(".aero-zoom-label");
 
   let pdf = null;
-  let page = 1;
+  let pageNumber = 1;
   let zoom = 1;
-  let busy = false;
-  let pending = null;
+  let renderTask = null;
+  let renderVersion = 0;
 
-  const canvas = $("[data-canvas]");
-  const ctx = canvas.getContext("2d");
+  function updateControls() {
+    pageInput.value = pageNumber;
+    pageInput.max = pdf ? pdf.numPages : 1;
+    totalLabel.textContent = pdf ? `/ ${pdf.numPages}` : "/ —";
+    zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
 
-  function render(n) {
-    if (busy) {
-      pending = n;
-      return;
+    root.querySelector('[data-action="prev"]').disabled =
+      !pdf || pageNumber <= 1;
+
+    root.querySelector('[data-action="next"]').disabled =
+      !pdf || pageNumber >= pdf.numPages;
+  }
+
+  async function renderPage() {
+    if (!pdf) return;
+
+    const version = ++renderVersion;
+
+    if (renderTask) {
+      try {
+        renderTask.cancel();
+      } catch (_) {}
+      renderTask = null;
     }
 
-    busy = true;
+    loading.style.display = "block";
+    loading.textContent = "Rendering page…";
 
-    pdf.getPage(n).then(p => {
-      const v = p.getViewport({scale: zoom});
-      const d = window.devicePixelRatio || 1;
+    try {
+      const page = await pdf.getPage(pageNumber);
+      if (version !== renderVersion) return;
 
-      canvas.width = Math.floor(v.width * d);
-      canvas.height = Math.floor(v.height * d);
-      canvas.style.width = v.width + "px";
-      canvas.style.height = v.height + "px";
+      const viewport = page.getViewport({ scale: zoom });
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
 
-      return p.render({
+      renderTask = page.render({
         canvasContext: ctx,
-        viewport: v,
-        transform: d !== 1 ? [d,0,0,d,0,0] : null
-      }).promise;
-    }).then(() => {
-      page = n;
-      $("[data-page]").value = n;
-      $("[data-zoom]").textContent = Math.round(zoom*100)+"%";
-      $("[data-status]").textContent = "Page "+n+" of "+pdf.numPages;
-    }).catch(e => {
-      $("[data-status]").textContent = "Unable to render PDF page.";
-      console.error(e);
-    }).finally(() => {
-      busy = false;
-      if (pending !== null) {
-        const next = pending;
-        pending = null;
-        render(next);
+        viewport
+      });
+
+      await renderTask.promise;
+      if (version !== renderVersion) return;
+
+      canvas.style.display = "block";
+      loading.style.display = "none";
+      updateControls();
+    } catch (error) {
+      if (error && error.name === "RenderingCancelledException") return;
+      if (version !== renderVersion) return;
+
+      loading.textContent = "Unable to render this page.";
+      console.error("Aero Viewer render error:", error);
+    }
+  }
+
+  async function loadPdf() {
+    try {
+      loading.textContent = "Loading document…";
+
+      if (!window.pdfjsLib) {
+        await new Promise((resolve, reject) => {
+          const lib = document.createElement("script");
+          lib.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+          lib.onload = resolve;
+          lib.onerror = reject;
+          document.head.appendChild(lib);
+        });
       }
-    });
+
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      const loadingTask = window.pdfjsLib.getDocument({
+        url: pdfUrl
+      });
+
+      pdf = await loadingTask.promise;
+      pageNumber = 1;
+
+      updateControls();
+      await renderPage();
+    } catch (error) {
+      loading.textContent =
+        "Could not load PDF. Check the URL and PDF server CORS settings.";
+      console.error("Aero Viewer load error:", error);
+    }
   }
 
-  function loadPDF() {
-    pdfjsLib.getDocument(pdfURL).promise.then(doc => {
-      pdf = doc;
-      $("[data-count]").textContent = "of "+doc.numPages;
-      render(1);
-    }).catch(e => {
-      $("[data-status]").textContent = "PDF failed to load. Check URL and permissions.";
-      console.error(e);
-    });
-  }
-
-  root.addEventListener("click", e => {
-    const button = e.target.closest("[data-action]");
-    if (!button) return;
+  root.addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button || !pdf) return;
 
     const action = button.dataset.action;
 
-    if (action === "prev" && page > 1) render(page-1);
-    if (action === "next" && page < pdf.numPages) render(page+1);
+    if (action === "prev" && pageNumber > 1) {
+      pageNumber--;
+      renderPage();
+    }
+
+    if (action === "next" && pageNumber < pdf.numPages) {
+      pageNumber++;
+      renderPage();
+    }
 
     if (action === "plus") {
-      zoom = Math.min(3,zoom+.2);
-      render(page);
+      zoom = Math.min(zoom + 0.15, 3);
+      renderPage();
     }
 
     if (action === "minus") {
-      zoom = Math.max(.4,zoom-.2);
-      render(page);
+      zoom = Math.max(zoom - 0.15, 0.4);
+      renderPage();
     }
 
-    if (action === "full") {
-      if (!document.fullscreenElement) root.requestFullscreen();
-      else document.exitFullscreen();
-    }
+    updateControls();
   });
 
-  $("[data-page]").addEventListener("change", () => {
-    const n = Number($("[data-page]").value);
-    if (pdf && n >= 1 && n <= pdf.numPages) render(n);
-  });
+  pageInput.addEventListener("change", () => {
+    if (!pdf) return;
 
-  function start() {
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-      loadPDF();
+    const requested = Number(pageInput.value);
+    if (!Number.isFinite(requested)) {
+      updateControls();
       return;
     }
 
-    const s = document.createElement("script");
-    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    pageNumber = Math.max(1, Math.min(pdf.numPages, Math.floor(requested)));
+    renderPage();
+  });
 
-    s.onload = () => {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-      loadPDF();
-    };
-
-    s.onerror = () => {
-      $("[data-status]").textContent = "PDF.js failed to load.";
-    };
-
-    document.head.appendChild(s);
-  }
-
-  start();
+  updateControls();
+  loadPdf();
 })();
