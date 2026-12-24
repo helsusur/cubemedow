@@ -43,7 +43,8 @@
     .aero-app button:focus-visible,.aero-app input:focus-visible{outline:2px solid #9bd5ff;outline-offset:2px}
     .aero-page{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}
     .aero-page input{width:46px;height:25px;padding:2px 4px;color:#172331;text-align:center;border:1px solid #9aabba;border-radius:3px;background:linear-gradient(#fff,#dce5ed)}
-    .aero-total{opacity:.85}.aero-zoom-label{min-width:40px;text-align:center;font-size:12px}
+    .aero-total{opacity:.85}
+    .aero-zoom-label{min-width:40px;text-align:center;font-size:12px}
     .aero-stage{position:relative;flex:1;min-height:0;overflow:auto;padding:24px;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#6787a02e,transparent 65%),linear-gradient(135deg,#252d38,#111720 70%);overscroll-behavior:contain;touch-action:pan-x pan-y}
     .aero-page-wrap{position:relative;flex:none;line-height:0;box-shadow:0 5px 22px #000a,0 0 0 1px #ffffff2e}
     .aero-page-wrap canvas{display:block;position:relative;z-index:1;background:white}
@@ -99,7 +100,6 @@
   `;
 
   script.parentNode.insertBefore(root, script);
-  root.appendChild(style);
 
   let dbPromise = null;
   let pdf = null;
@@ -281,6 +281,9 @@
     <div class="aero-library" style="display:none"></div>
   `;
 
+  /* IMPORTANT: CSS IS APPENDED AFTER innerHTML */
+  root.appendChild(style);
+
   const toolbar = root.querySelector(".aero-toolbar");
   const stage = root.querySelector(".aero-stage");
   const library = root.querySelector(".aero-library");
@@ -361,7 +364,7 @@
 
     if (pageNo > pdf.numPages) {
       panel.style.visibility = "hidden";
-      panel.style.width = "50%";
+      panel.style.width = "0px";
       canvas.width = 1;
       canvas.height = 1;
       return null;
@@ -373,11 +376,10 @@
     if (version !== renderVersion) return null;
 
     const viewport = page.getViewport({scale:zoom});
-
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
-    canvas.style.width = "100%";
-    canvas.style.height = "auto";
+    canvas.style.width = `${viewport.width}px`;
+    canvas.style.height = `${viewport.height}px`;
 
     panel.style.width = `${viewport.width}px`;
     panel.style.height = `${viewport.height}px`;
@@ -385,6 +387,7 @@
     layer.style.height = `${viewport.height}px`;
 
     const task = page.render({canvasContext:ctx,viewport});
+    renderTask = task;
     await task.promise;
 
     if (version !== renderVersion) return null;
@@ -397,6 +400,12 @@
     if (!pdf || isTurning) return;
 
     const version = ++renderVersion;
+
+    if (renderTask) {
+      try { renderTask.cancel(); } catch (_) {}
+      renderTask = null;
+    }
+
     loading.style.display = "block";
     loading.textContent = "Rendering pages…";
 
@@ -411,10 +420,7 @@
       const rightW = right ? right.width : 0;
       const height = Math.max(left ? left.height : 0,right ? right.height : 0);
 
-      wrap.style.width = window.matchMedia("(max-width:520px)").matches
-        ? "130vw"
-        : `${leftW+rightW}px`;
-
+      wrap.style.width = `${leftW+rightW}px`;
       wrap.style.height = `${height}px`;
       pagePanels[0].style.flex = `0 0 ${leftW}px`;
       pagePanels[1].style.flex = `0 0 ${rightW}px`;
@@ -440,18 +446,26 @@
 
     isTurning = true;
 
-    const sheet = document.createElement("div");
-    sheet.className = "aero-flip-sheet";
-    wrap.appendChild(sheet);
+    if (!window.matchMedia("(max-width:520px)").matches) {
+      const sheet = document.createElement("div");
+      sheet.className = "aero-flip-sheet";
+      wrap.appendChild(sheet);
 
-    requestAnimationFrame(() => sheet.classList.add("turning"));
+      requestAnimationFrame(() => sheet.classList.add("turning"));
+      await new Promise(resolve => setTimeout(resolve,520));
 
-    await new Promise(resolve => setTimeout(resolve,520));
+      sheet.remove();
+    } else {
+      wrap.style.transition = "transform .18s ease";
+      wrap.style.transform = direction > 0
+        ? "translateX(-18px)"
+        : "translateX(18px)";
+      await new Promise(resolve => setTimeout(resolve,180));
+      wrap.style.transition = "";
+    }
 
-    sheet.remove();
     pageNumber = next;
     isTurning = false;
-
     await renderPage();
   }
 
@@ -893,7 +907,6 @@
     renderPage();
   });
 
-  /* CLICKING THE BOOK TURNS PAGES */
   wrap.addEventListener("click",event => {
     if (event.target.closest("a")) return;
 
@@ -914,8 +927,7 @@
     if (!Number.isFinite(n)) return updateControls();
 
     pageNumber = Math.max(1,Math.min(pdf.numPages,Math.floor(n)));
-    pageNumber = pageNumber % 2 === 0 ? pageNumber : Math.max(1,pageNumber-1);
-
+    if (pageNumber > 1 && pageNumber % 2 === 1) pageNumber--;
     renderPage();
   });
 
@@ -965,6 +977,7 @@
       case "End":
         event.preventDefault();
         pageNumber = Math.max(1,pdf.numPages-1);
+        if (pageNumber > 1 && pageNumber % 2 === 1) pageNumber--;
         renderPage();
         break;
     }
@@ -1013,10 +1026,8 @@
     if (Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.4) {
       if (dx < 0) {
         turnPage(1);
-        return;
       } else if (dx > 0) {
         turnPage(-1);
-        return;
       }
     }
   },{passive:true});
