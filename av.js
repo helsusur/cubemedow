@@ -43,7 +43,8 @@
     .aero-app button:focus-visible,.aero-app input:focus-visible{outline:2px solid #9bd5ff;outline-offset:2px}
     .aero-page{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}
     .aero-page input{width:46px;height:25px;padding:2px 4px;color:#172331;text-align:center;border:1px solid #9aabba;border-radius:3px;background:linear-gradient(#fff,#dce5ed)}
-    .aero-total{opacity:.85}.aero-zoom-label{min-width:40px;text-align:center;font-size:12px}
+    .aero-total{opacity:.85}
+    .aero-zoom-label{min-width:40px;text-align:center;font-size:12px}
     .aero-stage{position:relative;flex:1;min-height:0;overflow:auto;padding:24px;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#6787a02e,transparent 65%),linear-gradient(135deg,#252d38,#111720 70%);overscroll-behavior:contain;touch-action:pan-x pan-y}
     .aero-page-wrap{position:relative;flex:none;line-height:0;box-shadow:0 5px 22px #000a,0 0 0 1px #ffffff2e}
     .aero-page-wrap canvas{display:block;position:relative;z-index:1;background:white}
@@ -58,6 +59,14 @@
     .aero-shelf{min-height:174px;padding:12px 16px 0;margin:0 0 38px;display:flex;align-items:flex-end;gap:9px;overflow-x:auto;background:linear-gradient(90deg,#55371f,#98683c 15%,#754624 50%,#a77748 85%,#4c301d);border:1px solid #c49a6b;border-bottom:12px solid #422919;border-radius:4px;box-shadow:0 10px 15px #0009,inset 0 2px 5px #ffffff38}
     .aero-book{position:relative;flex:0 0 75px;height:135px;margin:0;padding:12px 5px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff5dc;font:bold 12px Georgia,serif;text-align:center;text-shadow:0 2px 3px #000;cursor:pointer;border:1px solid #ffffff50;border-radius:3px 5px 0 0;box-shadow:inset 4px 0 5px #ffffff26,inset -4px 0 5px #0005,3px 0 5px #0007;background:linear-gradient(90deg,#0005,transparent 18%,#ffffff20 45%,transparent 75%,#0005),var(--book-color,#37536a);writing-mode:vertical-rl;transition:transform .15s,filter .15s}
     .aero-book:hover{transform:translateY(-10px);filter:brightness(1.25)}
+
+    /* REAL FIRST-PAGE BOOK THUMBNAILS */
+    .aero-book{writing-mode:horizontal-tb;padding:0;flex-basis:105px;height:145px;justify-content:flex-end;background:#26394c}
+    .aero-book:before{z-index:2;left:0;right:0;top:0;height:100%;width:7px;background:linear-gradient(90deg,#0008,#ffffff30,transparent);pointer-events:none}
+    .aero-book:after{z-index:2;bottom:0;left:0;right:0;height:35px;background:linear-gradient(transparent,#000d);pointer-events:none}
+    .aero-book-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:linear-gradient(135deg,#536d82,#172b3b);display:block}
+    .aero-book-title{position:relative;z-index:3;display:block;width:100%;padding:18px 5px 7px;color:#fff;text-align:center;font:bold 11px Georgia,serif;line-height:1.2;text-shadow:0 1px 3px #000;overflow-wrap:anywhere}
+    .aero-book-thumb-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e5edf5;font-size:11px;background:linear-gradient(135deg,#536d82,#172b3b)}
     .aero-book:before{content:"";position:absolute;left:4px;right:4px;top:7px;height:2px;background:#ffffff6b}
     .aero-book:after{content:"";position:absolute;bottom:8px;left:5px;right:5px;height:2px;background:#ffffff65}
     .aero-empty{padding:25px;color:#c7d6e5;text-align:center}
@@ -69,24 +78,36 @@
     .aero-danger{background:linear-gradient(#a64b43,#61231f)!important;border-color:#d18a7e!important}
     .aero-app input[type=checkbox]{accent-color:#4e86b2}
 
-    /* Real first-page PDF covers on bookshelf books */
-    .aero-book{flex:0 0 145px;height:205px;padding:7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;writing-mode:horizontal-tb;font:12px "Segoe UI",sans-serif;text-shadow:0 1px 2px #000;background:linear-gradient(145deg,#53677b,#263849);border-radius:5px 5px 0 0}
-    .aero-book img{display:block;width:100%;height:158px;object-fit:contain;background:#fff;border-radius:2px}
-    .aero-book-title{display:block;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
-    .aero-book-loading{width:100%;height:158px;display:flex;align-items:center;justify-content:center;background:#26394c;color:#dce8f2;font:12px "Segoe UI",sans-serif;text-shadow:none}
+    /* TWO-PAGE BOOK LAYOUT */
+    .aero-book-spread{position:relative;display:flex;flex:none;align-items:stretch;gap:0;line-height:0;transform-style:preserve-3d;perspective:1800px;box-shadow:0 10px 28px #000b,0 0 0 1px #ffffff30;isolation:isolate;cursor:pointer}
+    .aero-book-page{position:relative;flex:0 0 50%;min-width:0;overflow:hidden;background:#fff;box-shadow:inset 0 0 12px #0002}
+    .aero-book-page:first-child{box-shadow:inset -9px 0 12px -10px #0008}
+    .aero-book-page:last-child{box-shadow:inset 9px 0 12px -10px #0008}
+    .aero-book-page canvas{display:block;width:100%;height:auto;background:#fff}
+    .aero-book-page .aero-links{inset:0}
+    .aero-book-spread:after{content:"";position:absolute;z-index:4;top:0;bottom:0;left:50%;width:12px;transform:translateX(-50%);pointer-events:none;background:linear-gradient(90deg,#0002,#fff6 48%,#0002)}
+    .aero-flip-sheet{position:absolute;z-index:8;top:0;bottom:0;width:50%;left:50%;transform-origin:left center;transform-style:preserve-3d;pointer-events:none;background:#fff;box-shadow:0 0 18px #0005}
+    .aero-flip-sheet.turning{animation:aero-page-turn .52s ease-in-out forwards}
+    @keyframes aero-page-turn{0%{transform:rotateY(0)}45%{box-shadow:-12px 0 22px #0006}100%{transform:rotateY(-180deg);box-shadow:0 0 0 #0000}}
 
     @media(max-width:520px){
       .aero-toolbar{padding:6px;gap:4px}
-      .aero-stage{padding:10px}
+      .aero-stage{justify-content:flex-start;overflow-x:hidden;padding:10px 0 10px 8px}
       .aero-library{padding:13px}
       .aero-library-heading{font-size:21px}
-      .aero-book{flex-basis:125px;height:185px}
-      .aero-book img,.aero-book-loading{height:138px}
+      .aero-book{flex-basis:88px;height:125px}
+      .aero-book-spread{width:130vw;max-width:none;transform:translateX(-2vw)}
+      .aero-book-page{flex-basis:50%}
+      .aero-book-page canvas{width:100%;height:auto}
+      .aero-flip-sheet{display:none}
+    }
+    @media(min-width:521px){
+      .aero-book-spread{max-width:calc(100% - 8px)}
+      .aero-book-page canvas{max-width:100%}
     }
   `;
 
   script.parentNode.insertBefore(root, script);
-  root.appendChild(style);
 
   let dbPromise = null;
   let pdf = null;
@@ -98,6 +119,7 @@
   let bookshelfItems = [];
   let touchStart = null;
   let pinchStart = null;
+  let isTurning = false;
 
   const DB = {
     open() {
@@ -247,9 +269,9 @@
     <div class="aero-toolbar">
       <div class="aero-controls">
         <button data-action="back" title="Bookshelf" style="display:none">▤</button>
-        <button data-action="prev" title="Previous page">◀</button>
+        <button data-action="prev" title="Previous spread">◀</button>
         <span class="aero-page"><input type="number" min="1" value="1" aria-label="Page number"><span class="aero-total">/ —</span></span>
-        <button data-action="next" title="Next page">▶</button>
+        <button data-action="next" title="Next spread">▶</button>
       </div>
       <div class="aero-zoom">
         <button data-action="minus" title="Zoom out">−</button>
@@ -259,19 +281,26 @@
     </div>
     <div class="aero-stage">
       <div class="aero-loading">Loading…</div>
-      <div class="aero-page-wrap" style="display:none"><canvas></canvas><div class="aero-links"></div></div>
+      <div class="aero-book-spread" style="display:none">
+        <div class="aero-book-page" data-side="left"><canvas></canvas><div class="aero-links"></div></div>
+        <div class="aero-book-page" data-side="right"><canvas></canvas><div class="aero-links"></div></div>
+      </div>
     </div>
     <div class="aero-library" style="display:none"></div>
   `;
+
+  /* IMPORTANT: CSS IS APPENDED AFTER innerHTML */
+  root.appendChild(style);
 
   const toolbar = root.querySelector(".aero-toolbar");
   const stage = root.querySelector(".aero-stage");
   const library = root.querySelector(".aero-library");
   const loading = root.querySelector(".aero-loading");
-  const wrap = root.querySelector(".aero-page-wrap");
-  const canvas = root.querySelector("canvas");
-  const ctx = canvas.getContext("2d");
-  const linkLayer = root.querySelector(".aero-links");
+  const wrap = root.querySelector(".aero-book-spread");
+  const pagePanels = [...root.querySelectorAll(".aero-book-page")];
+  const canvases = pagePanels.map(panel => panel.querySelector("canvas"));
+  const contexts = canvases.map(c => c.getContext("2d"));
+  const linkLayers = pagePanels.map(panel => panel.querySelector(".aero-links"));
   const pageInput = root.querySelector(".aero-page input");
   const totalLabel = root.querySelector(".aero-total");
   const zoomLabel = root.querySelector(".aero-zoom-label");
@@ -283,7 +312,7 @@
     totalLabel.textContent = pdf ? `/ ${pdf.numPages}` : "/ —";
     zoomLabel.textContent = `${Math.round(zoom*100)}%`;
     root.querySelector('[data-action="prev"]').disabled = !pdf || pageNumber <= 1;
-    root.querySelector('[data-action="next"]').disabled = !pdf || pageNumber >= pdf.numPages;
+    root.querySelector('[data-action="next"]').disabled = !pdf || pageNumber + 1 >= pdf.numPages;
   }
 
   async function goToDestination(destination) {
@@ -294,13 +323,17 @@
       if (!dest || !dest[0]) return;
       pageNumber = (await pdf.getPageIndex(dest[0])) + 1;
       await renderPage();
-    } catch (e) { console.warn("PDF destination error:",e); }
+    } catch (e) {
+      console.warn("PDF destination error:",e);
+    }
   }
 
-  async function buildLinks(page,viewport,version) {
-    linkLayer.innerHTML = "";
+  async function buildLinks(page,viewport,version,side) {
+    const layer = linkLayers[side];
+    layer.innerHTML = "";
     const annotations = await page.getAnnotations({intent:"display"});
     if (version !== renderVersion) return;
+
     for (const annotation of annotations) {
       if (annotation.subtype !== "Link" || !annotation.rect) continue;
       const rect = viewport.convertToViewportRectangle(annotation.rect);
@@ -309,6 +342,7 @@
       a.style.top = `${Math.min(rect[1],rect[3])}px`;
       a.style.width = `${Math.abs(rect[2]-rect[0])}px`;
       a.style.height = `${Math.abs(rect[3]-rect[1])}px`;
+
       const url = annotation.url || annotation.unsafeUrl;
       if (url) {
         a.href = url;
@@ -317,42 +351,130 @@
         a.title = url;
       } else if (annotation.dest) {
         a.href = "#pdf-internal-link";
-        a.addEventListener("click",e => { e.preventDefault(); goToDestination(annotation.dest); });
-      } else continue;
-      linkLayer.appendChild(a);
+        a.addEventListener("click",e => {
+          e.preventDefault();
+          goToDestination(annotation.dest);
+        });
+      } else {
+        continue;
+      }
+      layer.appendChild(a);
     }
   }
 
+  async function renderOnePage(pageNo,side,version) {
+    const panel = pagePanels[side];
+    const canvas = canvases[side];
+    const ctx = contexts[side];
+    const layer = linkLayers[side];
+
+    layer.innerHTML = "";
+
+    if (pageNo > pdf.numPages) {
+      panel.style.visibility = "hidden";
+      panel.style.width = "0px";
+      canvas.width = 1;
+      canvas.height = 1;
+      return null;
+    }
+
+    panel.style.visibility = "visible";
+
+    const page = await pdf.getPage(pageNo);
+    if (version !== renderVersion) return null;
+
+    const viewport = page.getViewport({scale:zoom});
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    canvas.style.width = `${viewport.width}px`;
+    canvas.style.height = `${viewport.height}px`;
+
+    panel.style.width = `${viewport.width}px`;
+    panel.style.height = `${viewport.height}px`;
+    layer.style.width = `${viewport.width}px`;
+    layer.style.height = `${viewport.height}px`;
+
+    const task = page.render({canvasContext:ctx,viewport});
+    renderTask = task;
+    await task.promise;
+
+    if (version !== renderVersion) return null;
+
+    await buildLinks(page,viewport,version,side);
+    return viewport;
+  }
+
   async function renderPage() {
-    if (!pdf) return;
+    if (!pdf || isTurning) return;
+
     const version = ++renderVersion;
-    if (renderTask) { try { renderTask.cancel(); } catch (_) {} renderTask = null; }
+
+    if (renderTask) {
+      try { renderTask.cancel(); } catch (_) {}
+      renderTask = null;
+    }
+
     loading.style.display = "block";
-    loading.textContent = "Rendering page…";
-    linkLayer.innerHTML = "";
+    loading.textContent = "Rendering pages…";
+
     try {
-      const page = await pdf.getPage(pageNumber);
+      const left = await renderOnePage(pageNumber,0,version);
       if (version !== renderVersion) return;
-      const viewport = page.getViewport({scale:zoom});
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      wrap.style.width = `${viewport.width}px`;
-      wrap.style.height = `${viewport.height}px`;
-      linkLayer.style.width = `${viewport.width}px`;
-      linkLayer.style.height = `${viewport.height}px`;
-      renderTask = page.render({canvasContext:ctx,viewport});
-      await renderTask.promise;
+
+      const right = await renderOnePage(pageNumber+1,1,version);
       if (version !== renderVersion) return;
-      await buildLinks(page,viewport,version);
-      if (version !== renderVersion) return;
-      wrap.style.display = "block";
+
+      const leftW = left ? left.width : 0;
+      const rightW = right ? right.width : 0;
+      const height = Math.max(left ? left.height : 0,right ? right.height : 0);
+
+      wrap.style.width = `${leftW+rightW}px`;
+      wrap.style.height = `${height}px`;
+      pagePanels[0].style.flex = `0 0 ${leftW}px`;
+      pagePanels[1].style.flex = `0 0 ${rightW}px`;
+
+      wrap.style.display = "flex";
       loading.style.display = "none";
       updateControls();
     } catch (e) {
       if (e.name === "RenderingCancelledException" || version !== renderVersion) return;
-      loading.textContent = "Unable to render page: " + e.message;
+      loading.textContent = "Unable to render pages: " + e.message;
       console.error("Aero render error:",e);
     }
+  }
+
+  async function turnPage(direction) {
+    if (!pdf || isTurning) return;
+
+    const next = direction > 0
+      ? Math.min(pdf.numPages,pageNumber+2)
+      : Math.max(1,pageNumber-2);
+
+    if (next === pageNumber) return;
+
+    isTurning = true;
+
+    if (!window.matchMedia("(max-width:520px)").matches) {
+      const sheet = document.createElement("div");
+      sheet.className = "aero-flip-sheet";
+      wrap.appendChild(sheet);
+
+      requestAnimationFrame(() => sheet.classList.add("turning"));
+      await new Promise(resolve => setTimeout(resolve,520));
+
+      sheet.remove();
+    } else {
+      wrap.style.transition = "transform .18s ease";
+      wrap.style.transform = direction > 0
+        ? "translateX(-18px)"
+        : "translateX(18px)";
+      await new Promise(resolve => setTimeout(resolve,180));
+      wrap.style.transition = "";
+    }
+
+    pageNumber = next;
+    isTurning = false;
+    await renderPage();
   }
 
   async function openBook(url,title) {
@@ -361,15 +483,18 @@
     pageNumber = 1;
     zoom = 1;
     renderVersion++;
+
     wrap.style.display = "none";
-    linkLayer.innerHTML = "";
+    linkLayers.forEach(layer => layer.innerHTML = "");
     library.style.display = "none";
     stage.style.display = "flex";
     toolbar.style.display = "flex";
     backButton.style.display = repoUrl ? "inline-block" : "none";
     loading.style.display = "block";
     loading.textContent = `Loading ${title || "document"}…`;
+
     updateControls();
+
     try {
       await loadPdfJs();
       const data = await getPdfBytes(url);
@@ -394,11 +519,14 @@
     const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
     const response = await fetch(api);
     if (!response.ok) throw new Error(`GitHub repository request failed: HTTP ${response.status}`);
+
     const info = await response.json();
     const treeResponse = await fetch(`${api}/git/trees/${encodeURIComponent(info.default_branch)}?recursive=1`);
     if (!treeResponse.ok) throw new Error(`GitHub file listing failed: HTTP ${treeResponse.status}`);
+
     const tree = await treeResponse.json();
     if (tree.truncated) console.warn("GitHub returned a truncated repository listing.");
+
     return (tree.tree || [])
       .filter(item => item.type === "blob" && /\.pdf$/i.test(item.path))
       .map(item => ({
@@ -408,57 +536,72 @@
       }));
   }
 
-  // Render and memoize the actual first page of each PDF as its bookshelf cover.
   const thumbnailPromises = new Map();
 
-  async function createBookThumbnail(url) {
+  async function makePdfThumbnail(url) {
     if (thumbnailPromises.has(url)) return thumbnailPromises.get(url);
 
     const promise = (async () => {
-      let pdfDocument = null;
+      await loadPdfJs();
+      const bytes = await getPdfBytes(url);
+      const task = window.pdfjsLib.getDocument({data:bytes});
+      const thumbPdf = await task.promise;
       try {
-        await loadPdfJs();
-
-        let bytes = null;
-        try {
-          const cached = await DB.get(url);
-          if (cached && cached.blob && Date.now() - cached.lastRead <= EXPIRY_MS) {
-            bytes = new Uint8Array(await cached.blob.arrayBuffer());
-          }
-        } catch (_) {}
-
-        if (!bytes) {
-          const response = await fetch(url);
-          if (!response.ok) throw new Error(`Thumbnail PDF request failed: HTTP ${response.status}`);
-          bytes = new Uint8Array(await response.arrayBuffer());
-        }
-
-        const task = window.pdfjsLib.getDocument({data:bytes});
-        pdfDocument = await task.promise;
-
-        const page = await pdfDocument.getPage(1);
-        const viewport = page.getViewport({scale:0.42});
+        const page = await thumbPdf.getPage(1);
+        const base = page.getViewport({scale:1});
+        const targetWidth = 210;
+        const scale = Math.min(0.42, targetWidth / base.width);
+        const viewport = page.getViewport({scale});
         const canvas = document.createElement("canvas");
-        const context = canvas.getContext("2d");
-
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
-
+        const context = canvas.getContext("2d", {alpha:false});
+        canvas.width = Math.max(1,Math.ceil(viewport.width));
+        canvas.height = Math.max(1,Math.ceil(viewport.height));
         await page.render({canvasContext:context,viewport}).promise;
-        return canvas.toDataURL("image/jpeg",0.82);
-      } catch (error) {
-        console.warn("Aero thumbnail could not be generated for",url,error);
-        thumbnailPromises.delete(url);
-        return "";
+        const image = canvas.toDataURL("image/jpeg",0.78);
+        canvas.width = 1;
+        canvas.height = 1;
+        return image;
       } finally {
-        if (pdfDocument) {
-          try { await pdfDocument.destroy(); } catch (_) {}
-        }
+        await thumbPdf.destroy();
       }
     })();
 
     thumbnailPromises.set(url,promise);
-    return promise;
+    try {
+      return await promise;
+    } catch (error) {
+      thumbnailPromises.delete(url);
+      throw error;
+    }
+  }
+
+  function attachBookThumbnail(button,book) {
+    const placeholder = document.createElement("span");
+    placeholder.className = "aero-book-thumb-loading";
+    placeholder.textContent = "Loading preview…";
+
+    const image = document.createElement("img");
+    image.className = "aero-book-thumb";
+    image.alt = "";
+    image.loading = "lazy";
+    image.style.display = "none";
+
+    const title = document.createElement("span");
+    title.className = "aero-book-title";
+    title.textContent = book.title || "PDF";
+
+    button.append(placeholder,image,title);
+
+    makePdfThumbnail(book.url).then(src => {
+      if (!button.isConnected) return;
+      image.src = src;
+      image.style.display = "block";
+      placeholder.remove();
+    }).catch(error => {
+      if (!button.isConnected) return;
+      placeholder.textContent = "Preview unavailable";
+      console.warn("Aero thumbnail error:",book.url,error);
+    });
   }
 
   function renderBooks(books,status) {
@@ -477,11 +620,13 @@
 
     const statusEl = library.querySelector(".aero-status");
     statusEl.textContent = status || `${books.length} books`;
+
     const content = library.querySelector(".aero-library-content");
     const search = library.querySelector("[data-book-search]");
 
     function drawBooks() {
       const query = search.value.trim().toLocaleLowerCase();
+
       const filtered = books.filter(book => {
         const title = (book.title || "").toLocaleLowerCase();
         const path = (book.path || "").toLocaleLowerCase();
@@ -489,6 +634,7 @@
       });
 
       content.innerHTML = "";
+
       const count = document.createElement("div");
       count.className = "aero-status";
       count.textContent = `${filtered.length} of ${books.length} books`;
@@ -504,42 +650,20 @@
         return;
       }
 
-      for (let i = 0; i < filtered.length; i += 5) {
+      for (let i = 0; i < filtered.length; i += 6) {
         const shelf = document.createElement("div");
         shelf.className = "aero-shelf";
 
-        for (const book of filtered.slice(i, i + 5)) {
+        for (const book of filtered.slice(i,i+6)) {
           const b = document.createElement("button");
           b.className = "aero-book";
           b.style.setProperty("--book-color",
             ["#71433c","#315a70","#5e5034","#485a43","#59446b","#814d34"][Math.floor(Math.random()*6)]
           );
           b.title = book.path || book.url;
-
-          const placeholder = document.createElement("div");
-          placeholder.className = "aero-book-loading";
-          placeholder.textContent = "Loading cover…";
-
-          const title = document.createElement("div");
-          title.className = "aero-book-title";
-          title.textContent = book.title || "PDF";
-
-          b.append(placeholder,title);
+          attachBookThumbnail(b,book);
           b.addEventListener("click",() => openBook(book.url,book.title));
           shelf.appendChild(b);
-
-          createBookThumbnail(book.url).then(imageUrl => {
-            if (!b.isConnected) return;
-
-            if (imageUrl) {
-              const img = document.createElement("img");
-              img.src = imageUrl;
-              img.alt = `${book.title || "PDF"} first-page thumbnail`;
-              placeholder.replaceWith(img);
-            } else {
-              placeholder.textContent = "Cover unavailable";
-            }
-          });
         }
 
         content.appendChild(shelf);
@@ -548,6 +672,7 @@
 
     function drawUpload() {
       search.style.display = "none";
+
       content.innerHTML = `
         <div class="aero-upload-panel">
           <h2 style="font-weight:400;margin-top:0">Add books to your library</h2>
@@ -586,7 +711,7 @@
 
       tokenInput.value = getToken();
 
-      content.querySelector("[data-forget]").addEventListener("click", () => {
+      content.querySelector("[data-forget]").addEventListener("click",() => {
         forgetToken();
         tokenInput.value = "";
         uploadStatus.textContent = "Saved login forgotten.";
@@ -602,6 +727,7 @@
 
       function drawFiles() {
         fileList.innerHTML = "";
+
         selected.forEach((file,index) => {
           const row = document.createElement("div");
           row.className = "aero-file-row";
@@ -615,7 +741,7 @@
           const remove = document.createElement("button");
           remove.type = "button";
           remove.textContent = "Remove";
-          remove.addEventListener("click", () => {
+          remove.addEventListener("click",() => {
             selected.splice(index,1);
             drawFiles();
           });
@@ -625,27 +751,30 @@
         });
       }
 
-      drop.addEventListener("click", () => fileInput.click());
-      fileInput.addEventListener("change", () => {
+      drop.addEventListener("click",() => fileInput.click());
+      fileInput.addEventListener("change",() => {
         addFiles(fileInput.files);
         fileInput.value = "";
       });
-      drop.addEventListener("dragover", e => {
+
+      drop.addEventListener("dragover",e => {
         e.preventDefault();
         drop.style.background = "#405c74";
       });
-      drop.addEventListener("dragleave", () => {
+
+      drop.addEventListener("dragleave",() => {
         drop.style.background = "#26394c";
       });
-      drop.addEventListener("drop", e => {
+
+      drop.addEventListener("drop",e => {
         e.preventDefault();
         drop.style.background = "#26394c";
         addFiles(e.dataTransfer.files);
       });
 
-      content.querySelector("[data-burn]").addEventListener("click", burnAeroData);
+      content.querySelector("[data-burn]").addEventListener("click",burnAeroData);
 
-      uploadButton.addEventListener("click", async () => {
+      uploadButton.addEventListener("click",async () => {
         const token = tokenInput.value.trim();
         const folder = folderInput.value.trim().replace(/^\/+|\/+$/g,"");
 
@@ -653,6 +782,7 @@
           uploadStatus.textContent = "Enter your GitHub token first.";
           return;
         }
+
         if (!selected.length) {
           uploadStatus.textContent = "Choose at least one PDF.";
           return;
@@ -691,6 +821,7 @@
             if (!filename || /[\\/]/.test(filename) || filename === "." || filename === "..") {
               throw new Error(`Invalid filename for ${file.name}.`);
             }
+
             if (file.size > 20 * 1024 * 1024) {
               throw new Error(`${file.name} is over 20 MB. This uploader is limited to 20 MB per PDF.`);
             }
@@ -741,12 +872,13 @@
       });
     }
 
-    library.querySelector('[data-tab="books"]').addEventListener("click", () => {
+    library.querySelector('[data-tab="books"]').addEventListener("click",() => {
       search.style.display = "block";
       drawBooks();
     });
-    library.querySelector('[data-tab="upload"]').addEventListener("click", drawUpload);
-    search.addEventListener("input", drawBooks);
+
+    library.querySelector('[data-tab="upload"]').addEventListener("click",drawUpload);
+    search.addEventListener("input",drawBooks);
     drawBooks();
   }
 
@@ -762,16 +894,21 @@
     try {
       const onlineBooks = await fetchRepoBooks();
       bookshelfItems = onlineBooks;
+
       let cached = [];
       try { cached = await DB.all(); } catch (_) {}
+
       const cachedUrls = new Set(cached.filter(x => Date.now()-x.lastRead <= EXPIRY_MS).map(x => x.url));
       const books = onlineBooks.map(b => ({...b,cached:cachedUrls.has(b.url)}));
+
       renderBooks(books,`${books.length} PDFs · ${cachedUrls.size} cached for offline reading`);
     } catch (e) {
       let cached = [];
       try { cached = await DB.all(); } catch (_) {}
+
       const valid = cached.filter(x => Date.now()-x.lastRead <= EXPIRY_MS);
       const offlineBooks = valid.map(x => ({title:x.title,url:x.url,path:x.title,cached:true}));
+
       renderBooks(offlineBooks,`Offline bookshelf · ${offlineBooks.length} cached PDFs · ${e.message}`);
     }
   }
@@ -780,9 +917,11 @@
     const ok = window.confirm(
       "BURN THIS SESSION?\n\nThis removes Aero's saved GitHub token, reading history and cached PDFs from this browser. It does not delete GitHub files, browser history, downloaded files or other browser data."
     );
+
     if (!ok) return;
 
     forgetToken();
+
     try {
       localStorage.removeItem(REPO_KEY);
       localStorage.removeItem(HISTORY_KEY);
@@ -792,6 +931,7 @@
     pdf = null;
     currentUrl = "";
     renderVersion++;
+
     if (renderTask) {
       try { renderTask.cancel(); } catch (_) {}
       renderTask = null;
@@ -816,32 +956,59 @@
   root.addEventListener("click",event => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
+
     const action = button.dataset.action;
 
     if (action === "back") {
       openShelf();
       return;
     }
+
     if (!pdf) return;
 
-    if (action === "prev" && pageNumber > 1) pageNumber--;
-    else if (action === "next" && pageNumber < pdf.numPages) pageNumber++;
-    else if (action === "plus") zoom = Math.min(zoom+.15,3);
-    else if (action === "minus") zoom = Math.max(zoom-.15,.4);
-    else return;
+    if (action === "prev") {
+      turnPage(-1);
+      return;
+    } else if (action === "next") {
+      turnPage(1);
+      return;
+    } else if (action === "plus") {
+      zoom = Math.min(zoom+.15,3);
+    } else if (action === "minus") {
+      zoom = Math.max(zoom-.15,.4);
+    } else {
+      return;
+    }
 
     renderPage();
+  });
+
+  wrap.addEventListener("click",event => {
+    if (event.target.closest("a")) return;
+
+    const rect = wrap.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+
+    if (window.matchMedia("(max-width:520px)").matches) {
+      turnPage(1);
+    } else {
+      turnPage(x < rect.width/2 ? -1 : 1);
+    }
   });
 
   pageInput.addEventListener("change",() => {
     if (!pdf) return;
+
     const n = Number(pageInput.value);
     if (!Number.isFinite(n)) return updateControls();
+
     pageNumber = Math.max(1,Math.min(pdf.numPages,Math.floor(n)));
+    if (pageNumber > 1 && pageNumber % 2 === 1) pageNumber--;
     renderPage();
   });
 
   root.tabIndex = 0;
+
   root.addEventListener("keydown",event => {
     if (event.target.matches("input,button,a,textarea,select")) return;
     if (!pdf) return;
@@ -851,77 +1018,93 @@
         event.preventDefault();
         stage.scrollBy({top:85,behavior:"smooth"});
         break;
+
       case "ArrowUp":
         event.preventDefault();
         stage.scrollBy({top:-85,behavior:"smooth"});
         break;
+
       case "ArrowRight":
         event.preventDefault();
-        if (pageNumber<pdf.numPages) { pageNumber++; renderPage(); }
+        turnPage(1);
         break;
+
       case "ArrowLeft":
         event.preventDefault();
-        if (pageNumber>1) { pageNumber--; renderPage(); }
+        turnPage(-1);
         break;
+
       case "PageDown":
         event.preventDefault();
         stage.scrollBy({top:stage.clientHeight*.85,behavior:"smooth"});
         break;
+
       case "PageUp":
         event.preventDefault();
         stage.scrollBy({top:-stage.clientHeight*.85,behavior:"smooth"});
         break;
+
       case "Home":
         event.preventDefault();
-        pageNumber=1;
+        pageNumber = 1;
         renderPage();
         break;
+
       case "End":
         event.preventDefault();
-        pageNumber=pdf.numPages;
+        pageNumber = Math.max(1,pdf.numPages-1);
+        if (pageNumber > 1 && pageNumber % 2 === 1) pageNumber--;
         renderPage();
         break;
     }
   });
 
   stage.addEventListener("touchstart",event => {
-    if (event.touches.length===1) {
-      touchStart={x:event.touches[0].clientX,y:event.touches[0].clientY};
-      pinchStart=null;
-    } else if (event.touches.length===2 && pdf) {
-      const a=event.touches[0],b=event.touches[1];
-      pinchStart={distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),zoom};
-      touchStart=null;
+    if (event.touches.length === 1) {
+      touchStart = {x:event.touches[0].clientX,y:event.touches[0].clientY};
+      pinchStart = null;
+    } else if (event.touches.length === 2 && pdf) {
+      const a = event.touches[0], b = event.touches[1];
+      pinchStart = {
+        distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),
+        zoom
+      };
+      touchStart = null;
     }
   },{passive:true});
 
   stage.addEventListener("touchmove",event => {
-    if (event.touches.length!==2 || !pinchStart || !pdf) return;
-    const a=event.touches[0],b=event.touches[1];
-    const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-    const next=Math.max(.4,Math.min(3,pinchStart.zoom*distance/pinchStart.distance));
+    if (event.touches.length !== 2 || !pinchStart || !pdf) return;
+
+    const a = event.touches[0], b = event.touches[1];
+    const distance = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    const next = Math.max(.4,Math.min(3,pinchStart.zoom*distance/pinchStart.distance));
+
     if (Math.abs(next-zoom)>.08) {
-      zoom=next;
+      zoom = next;
       renderPage();
     }
   },{passive:true});
 
   stage.addEventListener("touchend",event => {
     if (pinchStart) {
-      if (event.touches.length<2) pinchStart=null;
+      if (event.touches.length < 2) pinchStart = null;
       return;
     }
+
     if (!touchStart || !pdf) return;
 
-    const t=event.changedTouches[0];
-    const dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
-    touchStart=null;
+    const t = event.changedTouches[0];
+    const dx = t.clientX-touchStart.x;
+    const dy = t.clientY-touchStart.y;
+    touchStart = null;
 
     if (Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.4) {
-      if (dx<0 && pageNumber<pdf.numPages) pageNumber++;
-      else if (dx>0 && pageNumber>1) pageNumber--;
-      else return;
-      renderPage();
+      if (dx < 0) {
+        turnPage(1);
+      } else if (dx > 0) {
+        turnPage(-1);
+      }
     }
   },{passive:true});
 
