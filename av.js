@@ -13,13 +13,13 @@
   const REPO_KEY = "aero_github_repo";
   const HISTORY_KEY = "aero_reading_history";
   const EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
-  // Optional. Anyone who can load this file can read whatever you put here.
-  // Hardcoded write token. Keep this file private.
-  const HARDCODED_TOKEN = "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";
 
   const pdfUrl = script.getAttribute("filesrc") || "";
   const bookModeValue = (script.getAttribute("bookmode") || "null").trim();
-  const repoUrl = bookModeValue.toLowerCase() === "null" ? "" : bookModeValue;
+  const repoUrls = bookModeValue.toLowerCase() === "null" ? [] : bookModeValue.split(/[;\n,]+/).map(x => x.trim()).filter(Boolean);
+  const repoUrl = repoUrls[0] || "";
+  const REPO_LIMIT_BYTES = Math.floor(9.8 * 1024 * 1024 * 1024);
+  const CACHE_LIMIT = 10;
   const widthValue = (script.getAttribute("width") || "devicewidth").trim().toLowerCase();
   const heightValue = (script.getAttribute("height") || "750").trim().toLowerCase();
 
@@ -41,11 +41,10 @@
   root.style.margin = "0";
 
   if (useDeviceWidth || useDeviceHeight) {
-    document.documentElement.style.margin = "0";
-    document.documentElement.style.padding = "0";
-    document.body.style.margin = "0";
-    document.body.style.padding = "0";
+    document.documentElement.style.cssText += ";width:100%;height:100%;margin:0!important;padding:0!important;overflow:hidden!important";
+    document.body.style.cssText += ";width:100%;height:100%;margin:0!important;padding:0!important;overflow:hidden!important";
     root.classList.add("aero-device-fill");
+    Object.assign(root.style, {position:"fixed", inset:"0", width:"100vw", height:"100dvh", maxWidth:"none", maxHeight:"none", margin:"0", zIndex:"999999"});
   }
 
   const style = document.createElement("style");
@@ -567,13 +566,15 @@
 
     async put(item) {
       const db = await this.open();
-
-      return new Promise((resolve, reject) => {
+      await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, "readwrite");
         tx.objectStore(STORE).put(item);
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
       });
+      const items = await this.all();
+      items.sort((a, b) => (b.lastRead || 0) - (a.lastRead || 0));
+      for (const stale of items.slice(CACHE_LIMIT)) await this.remove(stale.url);
     },
 
     async all() {
@@ -627,28 +628,7 @@
     }
   };
 
-  function getToken() {
-    try {
-      return localStorage.getItem(TOKEN_KEY) || "";
-    } catch (_) {
-      return "";
-    }
-  }
-
-  function saveToken(token) {
-    try {
-      localStorage.setItem(TOKEN_KEY, token);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function forgetToken() {
-    try {
-      localStorage.removeItem(TOKEN_KEY);
-    } catch (_) {}
-  }
+  function forgetToken() { try { localStorage.removeItem(TOKEN_KEY); } catch (_) {} }
 
   function getHistory() {
     try {
@@ -683,7 +663,7 @@
       `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.js`;
   }
 
-  async function getPdfBytes(url) {
+  async function getPdfBytes(url, shouldCache = true) {
     let cached = null;
 
     try {
@@ -695,10 +675,11 @@
         throw new Error("This PDF is not available in the offline cache.");
       }
 
-      cached.lastRead = Date.now();
-      await DB.put(cached);
-      saveHistory(url, cached.title || url);
-
+      if (shouldCache) {
+        cached.lastRead = Date.now();
+        await DB.put(cached);
+        saveHistory(url, cached.title || url);
+      }
       return new Uint8Array(await cached.blob.arrayBuffer());
     }
 
@@ -738,18 +719,14 @@
           url.split("/").pop().split("?")[0] || "PDF"
         );
 
-        try {
-          await DB.put({
-            url,
-            title,
-            blob,
-            lastRead:Date.now()
-          });
-        } catch (e) {
-          console.warn("Could not cache PDF:", e);
+        if (shouldCache) {
+          try {
+            await DB.put({ url, title, blob, lastRead:Date.now() });
+          } catch (e) {
+            console.warn("Could not cache PDF:", e);
+          }
+          saveHistory(url, title);
         }
-
-        saveHistory(url, title);
         return bytes;
       } catch (error) {
         lastError = error;
@@ -761,9 +738,11 @@
     }
 
     if (cached && Date.now() - cached.lastRead <= EXPIRY_MS) {
-      cached.lastRead = Date.now();
-      await DB.put(cached);
-      saveHistory(url, cached.title || url);
+      if (shouldCache) {
+        cached.lastRead = Date.now();
+        await DB.put(cached);
+        saveHistory(url, cached.title || url);
+      }
       return new Uint8Array(await cached.blob.arrayBuffer());
     }
 
@@ -919,6 +898,7 @@
       280,
       stage.clientWidth - (mobile ? 18 : 60)
     );
+
     const availableHeight = Math.max(300, stage.clientHeight - 48);
     const pageCount = mobile ? 1 : 2;
 
@@ -1053,7 +1033,7 @@
     library.style.display = "none";
     stage.style.display = "flex";
     toolbar.style.display = "flex";
-    backButton.style.display = repoUrl ? "inline-block" : "none";
+    backButton.style.display = repoUrls.length ? "inline-block" : "none";
     loading.style.display = "block";
     loading.textContent = `Loading ${title || "document"}…`;
 
@@ -1080,56 +1060,47 @@
   }
 
   function parseRepo(url) {
-    const match = url.match(
-      /^https?:\/\/github\.com\/([^/]+)\/([^/?#]+)/i
-    );
+    const match = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/?#]+)/i);
+    if (!match) throw new Error(`Invalid GitHub repository URL: ${url}`);
+    return { owner:match[1], repo:match[2].replace(/\.git$/, "") };
+  }
 
-    if (!match) {
-      throw new Error("bookmode must be a GitHub repository URL.");
-    }
+  function getConfiguredRepos() {
+    return repoUrls.map(url => ({ ...parseRepo(url), url, label:parseRepo(url).repo }));
+  }
 
-    return {
-      owner:match[1],
-      repo:match[2].replace(/\.git$/, "")
-    };
+  async function inspectRepository(repo, headers = {}) {
+    const api = `https://api.github.com/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}`;
+    const response = await fetch(api, { cache:"no-store", headers });
+    if (!response.ok) throw new Error(`Repository ${repo.repo}: HTTP ${response.status}`);
+    const info = await response.json();
+    const treeResponse = await fetch(`${api}/git/trees/${encodeURIComponent(info.default_branch)}?recursive=1`, { cache:"no-store", headers });
+    if (!treeResponse.ok) throw new Error(`File listing for ${repo.repo}: HTTP ${treeResponse.status}`);
+    const tree = await treeResponse.json();
+    if (tree.truncated) console.warn(`GitHub returned a truncated listing for ${repo.repo}.`);
+    const pdfs = (tree.tree || []).filter(item => item.type === "blob" && /\.pdf$/i.test(item.path));
+    const usedBytes = pdfs.reduce((sum, item) => sum + (Number(item.size) || 0), 0);
+    const books = pdfs.map(item => ({
+      title:item.path.split("/").pop().replace(/\.pdf$/i, ""),
+      path:item.path,
+      repo:repo.repo,
+      repoUrl:repo.url,
+      size:Number(item.size) || 0,
+      url:`https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/${info.default_branch}/${item.path.split("/").map(encodeURIComponent).join("/")}`
+    }));
+    return { ...repo, api, branch:info.default_branch, usedBytes, books };
   }
 
   async function fetchRepoBooks() {
-    const { owner, repo } = parseRepo(repoUrl);
-    const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-
-    const response = await fetch(api, {
-      cache:"no-store"
-    });
-
-    if (!response.ok) {
-      throw new Error(`GitHub repository request failed: HTTP ${response.status}`);
-    }
-
-    const info = await response.json();
-
-    const treeResponse = await fetch(
-      `${api}/git/trees/${encodeURIComponent(info.default_branch)}?recursive=1`,
-      { cache:"no-store" }
-    );
-
-    if (!treeResponse.ok) {
-      throw new Error(`GitHub file listing failed: HTTP ${treeResponse.status}`);
-    }
-
-    const tree = await treeResponse.json();
-
-    if (tree.truncated) {
-      console.warn("GitHub returned a truncated repository listing.");
-    }
-
-    return (tree.tree || [])
-      .filter(item => item.type === "blob" && /\.pdf$/i.test(item.path))
-      .map(item => ({
-        title:item.path.split("/").pop().replace(/\.pdf$/i, ""),
-        path:item.path,
-        url:`https://raw.githubusercontent.com/${owner}/${repo}/${info.default_branch}/${item.path.split("/").map(encodeURIComponent).join("/")}`
-      }));
+    const configured = getConfiguredRepos();
+    if (!configured.length) throw new Error("No repositories are configured in bookmode.");
+    const results = await Promise.all(configured.map(async repo => {
+      try { return await inspectRepository(repo); }
+      catch (error) { return { ...repo, usedBytes:0, books:[], error:error.message }; }
+    }));
+    const failed = results.filter(x => x.error);
+    if (failed.length === results.length) throw new Error(failed.map(x => x.error).join("; "));
+    return { repositories:results, books:results.flatMap(x => x.books) };
   }
 
   const thumbnailPromises = new Map();
@@ -1142,7 +1113,7 @@
     const promise = (async () => {
       await loadPdfJs();
 
-      const bytes = await getPdfBytes(url);
+      const bytes = await getPdfBytes(url, false);
 
       const thumbTask = window.pdfjsLib.getDocument({
         data:bytes,
@@ -1208,6 +1179,10 @@
     title.textContent = book.title || "PDF";
 
     button.append(placeholder, image, title);
+    const repoTag = document.createElement("span");
+    repoTag.textContent = book.repo || "PDF";
+    repoTag.style.cssText = "position:absolute;z-index:4;left:3px;right:3px;bottom:2px;padding:2px 3px;background:#071522d9;color:#d9edff;font:9px Segoe UI,sans-serif;line-height:1.1;border-radius:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    button.appendChild(repoTag);
 
     makePdfThumbnail(book.url)
       .then(src => {
@@ -1223,7 +1198,7 @@
       });
   }
 
-  function renderBooks(books, status) {
+  function renderBooks(books, status, repositories = []) {
     library.innerHTML = `
       <h1 class="aero-library-heading">My Bookshelf</h1>
       <div class="aero-tabs">
@@ -1259,48 +1234,47 @@
       count.textContent = `${filtered.length} of ${books.length} books`;
       content.appendChild(count);
 
-      if (!filtered.length) {
+      const groups = repositories.length ? repositories : [{repo:"Offline cache",books:filtered}];
+      for (const repository of groups) {
+        const repoBooks = repositories.length ? filtered.filter(book => book.repo === repository.repo) : filtered;
+        const section = document.createElement("section");
+        section.style.marginBottom = "24px";
+        const heading = document.createElement("h2");
+        heading.style.cssText = "font:16px Segoe UI,sans-serif;color:#dcecff;margin:12px 0 8px;text-shadow:0 1px 2px #000";
+        heading.textContent = repository.repo + (repository.error ? " · UNAVAILABLE" : "");
+        section.appendChild(heading);
+        if (!repoBooks.length) {
+          const blank = document.createElement("div");
+          blank.className = "aero-empty";
+          blank.textContent = repository.error ? `Could not list this repository: ${repository.error}` : "BLANK — no PDF books yet";
+          section.appendChild(blank);
+        } else {
+          const BOOKS_PER_SHELF = 15;
+          for (let i = 0; i < repoBooks.length; i += BOOKS_PER_SHELF) {
+            const shelf = document.createElement("div");
+            shelf.className = "aero-shelf";
+            const shelfLabel = document.createElement("span");
+            shelfLabel.className = "aero-shelf-label";
+            shelfLabel.textContent = `${repository.repo} · Shelf ${Math.floor(i / BOOKS_PER_SHELF) + 1}`;
+            shelf.appendChild(shelfLabel);
+            for (const book of repoBooks.slice(i, i + BOOKS_PER_SHELF)) {
+              const button = document.createElement("button");
+              button.className = "aero-book";
+              button.title = `${book.title} — stored in ${book.repo} (${book.path})`;
+              attachBookThumbnail(button, book);
+              button.addEventListener("click", () => openBook(book.url, book.title));
+              shelf.appendChild(button);
+            }
+            section.appendChild(shelf);
+          }
+        }
+        content.appendChild(section);
+      }
+      if (!repositories.length && !filtered.length) {
         const empty = document.createElement("div");
         empty.className = "aero-empty";
-        empty.textContent = query
-          ? `No books match “${search.value.trim()}”.`
-          : "No PDF books found in this repository.";
+        empty.textContent = query ? `No books match “${search.value.trim()}”.` : "No PDF books found.";
         content.appendChild(empty);
-        return;
-      }
-
-      // Each wooden shelf holds exactly 15 books.
-      const BOOKS_PER_SHELF = 15;
-
-      for (let i = 0; i < filtered.length; i += BOOKS_PER_SHELF) {
-        const shelf = document.createElement("div");
-        shelf.className = "aero-shelf";
-
-        const shelfLabel = document.createElement("span");
-        shelfLabel.className = "aero-shelf-label";
-        shelfLabel.textContent =
-          `Shelf ${Math.floor(i / BOOKS_PER_SHELF) + 1}`;
-
-        shelf.appendChild(shelfLabel);
-
-        for (const book of filtered.slice(i, i + BOOKS_PER_SHELF)) {
-          const b = document.createElement("button");
-          b.className = "aero-book";
-
-          b.style.setProperty(
-            "--book-color",
-            ["#71433c", "#315a70", "#5e5034", "#485a43", "#59446b", "#814d34"][
-              Math.floor(Math.random() * 6)
-            ]
-          );
-
-          b.title = book.path || book.url;
-          attachBookThumbnail(b, book);
-          b.addEventListener("click", () => openBook(book.url, book.title));
-          shelf.appendChild(b);
-        }
-
-        content.appendChild(shelf);
       }
     }
 
@@ -1310,7 +1284,7 @@
       content.innerHTML = `
         <div class="aero-upload-panel">
           <h2 style="font-weight:400;margin-top:0">Add books to your library</h2>
-          <p class="aero-small">Files will be committed to the repository configured in bookmode.</p>
+          <p class="aero-small">Files automatically go to the first configured repository with room under the 9.8 GB rollover target.</p>
 
           <label>GitHub write token</label>
           <input class="aero-field" data-token type="password"
@@ -1330,7 +1304,7 @@
           <button type="button" data-upload>Upload to GitHub</button>
           <button type="button" class="aero-danger" data-burn style="margin-left:7px">🔥 BURN THIS SESSION</button>
           <p class="aero-status" data-upload-status aria-live="polite"></p>
-          <p class="aero-small">Use a fine-grained token limited to this repository with Contents read/write permission. A token is hardcoded in this script; BURN THIS SESSION does not remove it.</p>
+          <p class="aero-small">Use a fine-grained GitHub token with Contents read/write access to all configured repositories. The token is used for this upload session and is not saved. GitHub may enforce repository and individual-file limits before the 9.8 GB rollover target.</p>
         </div>
       `;
 
@@ -1343,7 +1317,6 @@
       const uploadButton = content.querySelector("[data-upload]");
 
       let selected = [];
-      tokenInput.value = HARDCODED_TOKEN || getToken();
 
       function addFiles(files) {
         for (const file of files) {
@@ -1433,110 +1406,51 @@
         tokenInput.disabled = true;
 
         try {
-          const { owner, repo } = parseRepo(repoUrl);
-
           const headers = {
             Authorization:`Bearer ${token}`,
             Accept:"application/vnd.github+json",
             "X-GitHub-Api-Version":"2022-11-28"
           };
-
-          const repoResponse = await fetch(
-            `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
-            { headers }
-          );
-
-          if (repoResponse.status === 401) forgetToken();
-
-          if (!repoResponse.ok) {
-            throw new Error(`Repository access failed: HTTP ${repoResponse.status}`);
+          const repositories = getConfiguredRepos();
+          if (!repositories.length) throw new Error("Configure at least one repository in bookmode.");
+          const inspected = [];
+          for (const repo of repositories) {
+            uploadStatus.textContent = `Checking ${repo.repo}…`;
+            try { inspected.push(await inspectRepository(repo, headers)); }
+            catch (error) { inspected.push({ ...repo, usedBytes:REPO_LIMIT_BYTES, error:error.message }); }
           }
-
-          const repoInfo = await repoResponse.json();
-          if (!HARDCODED_TOKEN) saveToken(token);
-          const branch = repoInfo.default_branch;
-
+          if (inspected.every(repo => repo.error)) throw new Error("Could not access any configured repository. Check the token permissions and repository URLs.");
           for (let i = 0; i < selected.length; i++) {
             const file = selected[i];
             const nameInput = fileList.querySelector(`[data-filename="${i}"]`);
             const filename = (nameInput?.value || "").trim();
-
-            if (
-              !filename ||
-              /[\\/]/.test(filename) ||
-              filename === "." ||
-              filename === ".."
-            ) {
-              throw new Error(`Invalid filename for ${file.name}.`);
-            }
-
-            if (file.size > 20 * 1024 * 1024) {
-              throw new Error(`${file.name} is over 20 MB.`);
-            }
-
+            if (!filename || /[\\/]/.test(filename) || filename === "." || filename === "..") throw new Error(`Invalid filename for ${file.name}.`);
+            if (file.size > 20 * 1024 * 1024) throw new Error(`${file.name} is over 20 MB.`);
+            const target = inspected.find(repo => !repo.error && repo.usedBytes + file.size <= REPO_LIMIT_BYTES);
+            if (!target) throw new Error(`No configured repository has room for ${filename}.pdf under the 9.8 GB rollover target.`);
             const path = `${folder ? folder + "/" : ""}${filename}.pdf`;
             const encodedPath = path.split("/").map(encodeURIComponent).join("/");
-
-            const endpoint =
-              `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
-
+            const endpoint = `${target.api}/contents/${encodedPath}`;
             let sha;
-
-            const existing = await fetch(
-              `${endpoint}?ref=${encodeURIComponent(branch)}`,
-              { headers }
-            );
-
-            if (existing.ok) {
-              const data = await existing.json();
-              sha = data.sha;
-            } else if (existing.status !== 404) {
-              throw new Error(`Could not check ${path}: HTTP ${existing.status}`);
-            }
-
-            uploadStatus.textContent =
-              `Uploading ${i + 1} of ${selected.length}: ${filename}.pdf`;
-
+            const existing = await fetch(`${endpoint}?ref=${encodeURIComponent(target.branch)}`, { headers });
+            if (existing.ok) sha = (await existing.json()).sha;
+            else if (existing.status !== 404) throw new Error(`Could not check ${target.repo}/${path}: HTTP ${existing.status}`);
+            uploadStatus.textContent = `Uploading ${i + 1} of ${selected.length} to ${target.repo}: ${filename}.pdf`;
             const bytes = new Uint8Array(await file.arrayBuffer());
             let binary = "";
             const chunk = 0x8000;
-
-            for (let offset = 0; offset < bytes.length; offset += chunk) {
-              binary += String.fromCharCode(
-                ...bytes.subarray(offset, Math.min(offset + chunk, bytes.length))
-              );
-            }
-
-            const payload = {
-              message:`Add or update ${path} via Aero Reader`,
-              content:btoa(binary),
-              branch
-            };
-
+            for (let offset = 0; offset < bytes.length; offset += chunk) binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunk, bytes.length)));
+            const payload = { message:`Add or update ${path} via Aero Reader`, content:btoa(binary), branch:target.branch };
             if (sha) payload.sha = sha;
-
-            const response = await fetch(endpoint, {
-              method:"PUT",
-              headers:{
-                ...headers,
-                "Content-Type":"application/json"
-              },
-              body:JSON.stringify(payload)
-            });
-
+            const response = await fetch(endpoint, { method:"PUT", headers:{ ...headers, "Content-Type":"application/json" }, body:JSON.stringify(payload) });
             const result = await response.json().catch(() => ({}));
-
-            if (!response.ok) {
-              throw new Error(
-                result.message || `GitHub upload failed: HTTP ${response.status}`
-              );
-            }
+            if (!response.ok) throw new Error(result.message || `GitHub upload to ${target.repo} failed: HTTP ${response.status}`);
+            if (!sha) target.usedBytes += file.size;
           }
-
-          uploadStatus.textContent = "All books uploaded successfully!";
+          uploadStatus.textContent = "All books uploaded successfully across the configured repositories!";
+          tokenInput.value = "";
           selected = [];
           drawFiles();
-
           setTimeout(openShelf, 1200);
         } catch (e) {
           uploadStatus.textContent = "Upload error: " + e.message;
@@ -1570,7 +1484,8 @@
     library.innerHTML = '<div class="aero-empty">Opening your bookshelf…</div>';
 
     try {
-      const onlineBooks = await fetchRepoBooks();
+      const scan = await fetchRepoBooks();
+      const onlineBooks = scan.books;
       bookshelfItems = onlineBooks;
 
       let cached = [];
@@ -1592,7 +1507,8 @@
 
       renderBooks(
         books,
-        `${books.length} PDFs · ${cachedUrls.size} cached for offline reading`
+        `${books.length} PDFs across ${scan.repositories.length} repositories · ${cachedUrls.size} cached (maximum 10)`,
+        scan.repositories
       );
     } catch (e) {
       let cached = [];
