@@ -45,7 +45,7 @@
     .aero-page input{width:46px;height:25px;padding:2px 4px;color:#172331;text-align:center;border:1px solid #9aabba;border-radius:3px;background:linear-gradient(#fff,#dce5ed)}
     .aero-total{opacity:.85}
     .aero-zoom-label{min-width:40px;text-align:center;font-size:12px}
-    .aero-stage{position:relative;flex:1;min-height:0;overflow:auto;padding:24px;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#6787a02e,transparent 65%),linear-gradient(135deg,#252d38,#111720 70%);overscroll-behavior:contain;touch-action:pan-x pan-y}
+    .aero-stage{position:relative;flex:1;min-height:0;overflow:auto;padding:24px;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#6787a02e,transparent 65%),linear-gradient(135deg,#252d38,#111720);overscroll-behavior:contain;touch-action:pan-x pan-y}
     .aero-page-wrap{position:relative;flex:none;line-height:0;box-shadow:0 5px 22px #000a,0 0 0 1px #ffffff2e}
     .aero-page-wrap canvas{display:block;position:relative;z-index:1;background:white}
     .aero-links{position:absolute;inset:0;z-index:5;pointer-events:none}
@@ -59,8 +59,6 @@
     .aero-shelf{min-height:174px;padding:12px 16px 0;margin:0 0 38px;display:flex;align-items:flex-end;gap:9px;overflow-x:auto;background:linear-gradient(90deg,#55371f,#98683c 15%,#754624 50%,#a77748 85%,#4c301d);border:1px solid #c49a6b;border-bottom:12px solid #422919;border-radius:4px;box-shadow:0 10px 15px #0009,inset 0 2px 5px #ffffff38}
     .aero-book{position:relative;flex:0 0 75px;height:135px;margin:0;padding:12px 5px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff5dc;font:bold 12px Georgia,serif;text-align:center;text-shadow:0 2px 3px #000;cursor:pointer;border:1px solid #ffffff50;border-radius:3px 5px 0 0;box-shadow:inset 4px 0 5px #ffffff26,inset -4px 0 5px #0005,3px 0 5px #0007;background:linear-gradient(90deg,#0005,transparent 18%,#ffffff20 45%,transparent 75%,#0005),var(--book-color,#37536a);writing-mode:vertical-rl;transition:transform .15s,filter .15s}
     .aero-book:hover{transform:translateY(-10px);filter:brightness(1.25)}
-
-    /* REAL FIRST-PAGE BOOK THUMBNAILS */
     .aero-book{writing-mode:horizontal-tb;padding:0;flex-basis:105px;height:145px;justify-content:flex-end;background:#26394c}
     .aero-book:before{z-index:2;left:0;right:0;top:0;height:100%;width:7px;background:linear-gradient(90deg,#0008,#ffffff30,transparent);pointer-events:none}
     .aero-book:after{z-index:2;bottom:0;left:0;right:0;height:35px;background:linear-gradient(transparent,#000d);pointer-events:none}
@@ -77,8 +75,6 @@
     .aero-small{font-size:11px;color:#b8c9d9;line-height:1.5}
     .aero-danger{background:linear-gradient(#a64b43,#61231f)!important;border-color:#d18a7e!important}
     .aero-app input[type=checkbox]{accent-color:#4e86b2}
-
-    /* TWO-PAGE BOOK LAYOUT */
     .aero-book-spread{position:relative;display:flex;flex:none;align-items:stretch;gap:0;line-height:0;transform-style:preserve-3d;perspective:1800px;box-shadow:0 10px 28px #000b,0 0 0 1px #ffffff30;isolation:isolate;cursor:pointer}
     .aero-book-page{position:relative;flex:0 0 50%;min-width:0;overflow:hidden;background:#fff;box-shadow:inset 0 0 12px #0002}
     .aero-book-page:first-child{box-shadow:inset -9px 0 12px -10px #0008}
@@ -89,7 +85,6 @@
     .aero-flip-sheet{position:absolute;z-index:8;top:0;bottom:0;width:50%;left:50%;transform-origin:left center;transform-style:preserve-3d;pointer-events:none;background:#fff;box-shadow:0 0 18px #0005}
     .aero-flip-sheet.turning{animation:aero-page-turn .52s ease-in-out forwards}
     @keyframes aero-page-turn{0%{transform:rotateY(0)}45%{box-shadow:-12px 0 22px #0006}100%{transform:rotateY(-180deg);box-shadow:0 0 0 #0000}}
-
     @media(max-width:520px){
       .aero-toolbar{padding:6px;gap:4px}
       .aero-stage{justify-content:flex-start;overflow-x:hidden;padding:10px 0 10px 8px}
@@ -128,658 +123,362 @@
         if (!("indexedDB" in window)) return reject(new Error("IndexedDB unavailable"));
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = () => {
-          const d = req.result;
-          if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, {keyPath:"url"});
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) {
+            db.createObjectStore(STORE, { keyPath: "url" });
+          }
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
       return dbPromise;
     },
-    async get(url) {
-      const d = await this.open();
-      return new Promise((resolve,reject) => {
-        const req = d.transaction(STORE).objectStore(STORE).get(url);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
-    },
     async put(item) {
-      const d = await this.open();
-      return new Promise((resolve,reject) => {
-        const tx = d.transaction(STORE,"readwrite");
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
         tx.objectStore(STORE).put(item);
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
       });
     },
+    async get(url) {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readonly");
+        const req = tx.objectStore(STORE).get(url);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    },
     async all() {
-      const d = await this.open();
-      return new Promise((resolve,reject) => {
-        const req = d.transaction(STORE).objectStore(STORE).getAll();
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readonly");
+        const req = tx.objectStore(STORE).getAll();
         req.onsuccess = () => resolve(req.result || []);
         req.onerror = () => reject(req.error);
       });
     },
-    async remove(url) {
-      const d = await this.open();
-      return new Promise((resolve,reject) => {
-        const tx = d.transaction(STORE,"readwrite");
-        tx.objectStore(STORE).delete(url);
+    async clean() {
+      const items = await this.all();
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        const store = tx.objectStore(STORE);
+        items.forEach(item => {
+          if (!item.lastRead || Date.now() - item.lastRead > EXPIRY_MS) {
+            store.delete(item.url);
+          }
+        });
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
       });
     },
-    async clean() {
-      const items = await this.all();
-      const now = Date.now();
-      for (const item of items) {
-        if (!item.lastRead || now - item.lastRead > EXPIRY_MS) await this.remove(item.url);
-      }
-    },
     async burn() {
-      if (dbPromise) {
-        try { (await dbPromise).close(); } catch (_) {}
-        dbPromise = null;
-      }
-      await new Promise((resolve,reject) => {
-        const req = indexedDB.deleteDatabase(DB_NAME);
-        req.onsuccess = resolve;
-        req.onerror = () => reject(req.error);
-        req.onblocked = () => reject(new Error("Close other Aero Reader tabs before burning cached books."));
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
       });
     }
   };
 
+  function parseRepo(url) {
+    try {
+      const u = new URL(url);
+      if (u.hostname !== "github.com") return {};
+      const parts = u.pathname.split("/").filter(Boolean);
+      return { owner: parts[0], repo: parts[1] };
+    } catch (_) {
+      return {};
+    }
+  }
+
   function getToken() {
-    try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (_) { return ""; }
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch (_) {
+      return "";
+    }
   }
 
   function saveToken(token) {
-    try { localStorage.setItem(TOKEN_KEY,token); return true; } catch (_) { return false; }
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+    } catch (_) {}
   }
 
   function forgetToken() {
-    try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+    } catch (_) {}
   }
 
   function getHistory() {
-    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (_) { return []; }
+    try {
+      return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    } catch (_) {
+      return [];
+    }
   }
 
-  function saveHistory(url,title) {
+  function saveHistory(url, title) {
     try {
-      const history = getHistory().filter(x => x.url !== url);
-      history.unshift({url,title,lastRead:Date.now()});
-      localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(0,100)));
+      const history = getHistory().filter(item => item.url !== url);
+      history.unshift({ url, title, time: Date.now() });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
     } catch (_) {}
   }
 
   async function loadPdfJs() {
-    if (!window.pdfjsLib) {
-      await new Promise((resolve,reject) => {
-        const s = document.createElement("script");
-        s.src = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.js`;
-        s.onload = resolve;
-        s.onerror = () => reject(new Error("Could not load PDF.js. Check your internet connection."));
-        document.head.appendChild(s);
-      });
-    }
+    if (window.pdfjsLib) return window.pdfjsLib;
+
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.js`;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("Could not load PDF.js"));
+      document.head.appendChild(s);
+    });
+
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
       `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.js`;
-  }
 
-  async function getPdfBytes(url) {
-    let cached = null;
-    try { cached = await DB.get(url); } catch (_) {}
-
-    if (!navigator.onLine) {
-      if (!cached || Date.now() - cached.lastRead > EXPIRY_MS) {
-        throw new Error("This PDF is not available in the offline cache.");
-      }
-      cached.lastRead = Date.now();
-      await DB.put(cached);
-      saveHistory(url,cached.title || url);
-      return new Uint8Array(await cached.blob.arrayBuffer());
-    }
-
-    try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`PDF request failed: HTTP ${response.status}`);
-      const blob = await response.blob();
-      if (blob.size === 0) throw new Error("The PDF response was empty.");
-      const title = decodeURIComponent(url.split("/").pop().split("?")[0] || "PDF");
-      try { await DB.put({url,title,blob,lastRead:Date.now()}); } catch (e) {
-        console.warn("Could not cache PDF:",e);
-      }
-      saveHistory(url,title);
-      return new Uint8Array(await blob.arrayBuffer());
-    } catch (error) {
-      if (cached && Date.now() - cached.lastRead <= EXPIRY_MS) {
-        cached.lastRead = Date.now();
-        await DB.put(cached);
-        saveHistory(url,cached.title || url);
-        return new Uint8Array(await cached.blob.arrayBuffer());
-      }
-      throw error;
-    }
-  }
-
-  root.innerHTML = `
-    <div class="aero-toolbar">
-      <div class="aero-controls">
-        <button data-action="back" title="Bookshelf" style="display:none">▤</button>
-        <button data-action="prev" title="Previous spread">◀</button>
-        <span class="aero-page"><input type="number" min="1" value="1" aria-label="Page number"><span class="aero-total">/ —</span></span>
-        <button data-action="next" title="Next spread">▶</button>
-      </div>
-      <div class="aero-zoom">
-        <button data-action="minus" title="Zoom out">−</button>
-        <span class="aero-zoom-label">100%</span>
-        <button data-action="plus" title="Zoom in">+</button>
-      </div>
-    </div>
-    <div class="aero-stage">
-      <div class="aero-loading">Loading…</div>
-      <div class="aero-book-spread" style="display:none">
-        <div class="aero-book-page" data-side="left"><canvas></canvas><div class="aero-links"></div></div>
-        <div class="aero-book-page" data-side="right"><canvas></canvas><div class="aero-links"></div></div>
-      </div>
-    </div>
-    <div class="aero-library" style="display:none"></div>
-  `;
-
-  /* IMPORTANT: CSS IS APPENDED AFTER innerHTML */
-  root.appendChild(style);
-
-  const toolbar = root.querySelector(".aero-toolbar");
-  const stage = root.querySelector(".aero-stage");
-  const library = root.querySelector(".aero-library");
-  const loading = root.querySelector(".aero-loading");
-  const wrap = root.querySelector(".aero-book-spread");
-  const pagePanels = [...root.querySelectorAll(".aero-book-page")];
-  const canvases = pagePanels.map(panel => panel.querySelector("canvas"));
-  const contexts = canvases.map(c => c.getContext("2d"));
-  const linkLayers = pagePanels.map(panel => panel.querySelector(".aero-links"));
-  const pageInput = root.querySelector(".aero-page input");
-  const totalLabel = root.querySelector(".aero-total");
-  const zoomLabel = root.querySelector(".aero-zoom-label");
-  const backButton = root.querySelector('[data-action="back"]');
-
-  function updateControls() {
-    pageInput.value = pageNumber;
-    pageInput.max = pdf ? pdf.numPages : 1;
-    totalLabel.textContent = pdf ? `/ ${pdf.numPages}` : "/ —";
-    zoomLabel.textContent = `${Math.round(zoom*100)}%`;
-    root.querySelector('[data-action="prev"]').disabled = !pdf || pageNumber <= 1;
-    root.querySelector('[data-action="next"]').disabled = !pdf || pageNumber + 1 >= pdf.numPages;
-  }
-
-  async function goToDestination(destination) {
-    if (!pdf || !destination) return;
-    try {
-      let dest = destination;
-      if (typeof dest === "string") dest = await pdf.getDestination(dest);
-      if (!dest || !dest[0]) return;
-      pageNumber = (await pdf.getPageIndex(dest[0])) + 1;
-      await renderPage();
-    } catch (e) {
-      console.warn("PDF destination error:",e);
-    }
-  }
-
-  async function buildLinks(page,viewport,version,side) {
-    const layer = linkLayers[side];
-    layer.innerHTML = "";
-    const annotations = await page.getAnnotations({intent:"display"});
-    if (version !== renderVersion) return;
-
-    for (const annotation of annotations) {
-      if (annotation.subtype !== "Link" || !annotation.rect) continue;
-      const rect = viewport.convertToViewportRectangle(annotation.rect);
-      const a = document.createElement("a");
-      a.style.left = `${Math.min(rect[0],rect[2])}px`;
-      a.style.top = `${Math.min(rect[1],rect[3])}px`;
-      a.style.width = `${Math.abs(rect[2]-rect[0])}px`;
-      a.style.height = `${Math.abs(rect[3]-rect[1])}px`;
-
-      const url = annotation.url || annotation.unsafeUrl;
-      if (url) {
-        a.href = url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.title = url;
-      } else if (annotation.dest) {
-        a.href = "#pdf-internal-link";
-        a.addEventListener("click",e => {
-          e.preventDefault();
-          goToDestination(annotation.dest);
-        });
-      } else {
-        continue;
-      }
-      layer.appendChild(a);
-    }
-  }
-
-  async function renderOnePage(pageNo,side,version) {
-    const panel = pagePanels[side];
-    const canvas = canvases[side];
-    const ctx = contexts[side];
-    const layer = linkLayers[side];
-
-    layer.innerHTML = "";
-
-    if (pageNo > pdf.numPages) {
-      panel.style.visibility = "hidden";
-      panel.style.width = "0px";
-      canvas.width = 1;
-      canvas.height = 1;
-      return null;
-    }
-
-    panel.style.visibility = "visible";
-
-    const page = await pdf.getPage(pageNo);
-    if (version !== renderVersion) return null;
-
-    const viewport = page.getViewport({scale:zoom});
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
-    canvas.style.width = `${viewport.width}px`;
-    canvas.style.height = `${viewport.height}px`;
-
-    panel.style.width = `${viewport.width}px`;
-    panel.style.height = `${viewport.height}px`;
-    layer.style.width = `${viewport.width}px`;
-    layer.style.height = `${viewport.height}px`;
-
-    const task = page.render({canvasContext:ctx,viewport});
-    renderTask = task;
-    await task.promise;
-
-    if (version !== renderVersion) return null;
-
-    await buildLinks(page,viewport,version,side);
-    return viewport;
-  }
-
-  async function renderPage() {
-    if (!pdf || isTurning) return;
-
-    const version = ++renderVersion;
-
-    if (renderTask) {
-      try { renderTask.cancel(); } catch (_) {}
-      renderTask = null;
-    }
-
-    loading.style.display = "block";
-    loading.textContent = "Rendering pages…";
-
-    try {
-      const left = await renderOnePage(pageNumber,0,version);
-      if (version !== renderVersion) return;
-
-      const right = await renderOnePage(pageNumber+1,1,version);
-      if (version !== renderVersion) return;
-
-      const leftW = left ? left.width : 0;
-      const rightW = right ? right.width : 0;
-      const height = Math.max(left ? left.height : 0,right ? right.height : 0);
-
-      wrap.style.width = `${leftW+rightW}px`;
-      wrap.style.height = `${height}px`;
-      pagePanels[0].style.flex = `0 0 ${leftW}px`;
-      pagePanels[1].style.flex = `0 0 ${rightW}px`;
-
-      wrap.style.display = "flex";
-      loading.style.display = "none";
-      updateControls();
-    } catch (e) {
-      if (e.name === "RenderingCancelledException" || version !== renderVersion) return;
-      loading.textContent = "Unable to render pages: " + e.message;
-      console.error("Aero render error:",e);
-    }
-  }
-
-  async function turnPage(direction) {
-    if (!pdf || isTurning) return;
-
-    const next = direction > 0
-      ? Math.min(pdf.numPages,pageNumber+2)
-      : Math.max(1,pageNumber-2);
-
-    if (next === pageNumber) return;
-
-    isTurning = true;
-
-    if (!window.matchMedia("(max-width:520px)").matches) {
-      const sheet = document.createElement("div");
-      sheet.className = "aero-flip-sheet";
-      wrap.appendChild(sheet);
-
-      requestAnimationFrame(() => sheet.classList.add("turning"));
-      await new Promise(resolve => setTimeout(resolve,520));
-
-      sheet.remove();
-    } else {
-      wrap.style.transition = "transform .18s ease";
-      wrap.style.transform = direction > 0
-        ? "translateX(-18px)"
-        : "translateX(18px)";
-      await new Promise(resolve => setTimeout(resolve,180));
-      wrap.style.transition = "";
-    }
-
-    pageNumber = next;
-    isTurning = false;
-    await renderPage();
-  }
-
-  async function openBook(url,title) {
-    currentUrl = url;
-    pdf = null;
-    pageNumber = 1;
-    zoom = 1;
-    renderVersion++;
-
-    wrap.style.display = "none";
-    linkLayers.forEach(layer => layer.innerHTML = "");
-    library.style.display = "none";
-    stage.style.display = "flex";
-    toolbar.style.display = "flex";
-    backButton.style.display = repoUrl ? "inline-block" : "none";
-    loading.style.display = "block";
-    loading.textContent = `Loading ${title || "document"}…`;
-
-    updateControls();
-
-    try {
-      await loadPdfJs();
-      const data = await getPdfBytes(url);
-      const task = window.pdfjsLib.getDocument({data});
-      pdf = await task.promise;
-      updateControls();
-      await renderPage();
-    } catch (e) {
-      loading.textContent = "Could not load PDF: " + e.message;
-      console.error("Aero PDF error:",e);
-    }
-  }
-
-  function parseRepo(url) {
-    const match = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/?#]+)/i);
-    if (!match) throw new Error("bookmode must be a GitHub repository URL.");
-    return {owner:match[1],repo:match[2].replace(/\.git$/,"")};
+    return window.pdfjsLib;
   }
 
   async function fetchRepoBooks() {
-    const {owner,repo} = parseRepo(repoUrl);
-    const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-    const response = await fetch(api);
+    const { owner, repo } = parseRepo(repoUrl);
+    if (!owner || !repo) throw new Error("Invalid GitHub repository URL.");
+
+    const response = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`,
+      { headers: { "Accept": "application/vnd.github+json" } }
+    );
+
     if (!response.ok) throw new Error(`GitHub repository request failed: HTTP ${response.status}`);
 
-    const info = await response.json();
-    const treeResponse = await fetch(`${api}/git/trees/${encodeURIComponent(info.default_branch)}?recursive=1`);
-    if (!treeResponse.ok) throw new Error(`GitHub file listing failed: HTTP ${treeResponse.status}`);
+    const data = await response.json();
+    if (data.truncated) throw new Error("GitHub returned an incomplete repository listing.");
 
-    const tree = await treeResponse.json();
-    if (tree.truncated) console.warn("GitHub returned a truncated repository listing.");
-
-    return (tree.tree || [])
+    return (data.tree || [])
       .filter(item => item.type === "blob" && /\.pdf$/i.test(item.path))
       .map(item => ({
-        title:item.path.split("/").pop().replace(/\.pdf$/i,""),
-        path:item.path,
-        url:`https://raw.githubusercontent.com/${owner}/${repo}/${info.default_branch}/${item.path.split("/").map(encodeURIComponent).join("/")}`
-      }));
+        title: item.path.split("/").pop().replace(/\.pdf$/i, ""),
+        path: item.path,
+        url: `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/${item.path
+          .split("/").map(encodeURIComponent).join("/")}`
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title));
   }
 
-  const thumbnailPromises = new Map();
+  async function attachBookThumbnail(book, element) {
+    const loading = document.createElement("span");
+    loading.className = "aero-book-thumb-loading";
+    loading.textContent = "Loading…";
+    element.appendChild(loading);
 
-  async function makePdfThumbnail(url) {
-    if (thumbnailPromises.has(url)) return thumbnailPromises.get(url);
-
-    const promise = (async () => {
-      await loadPdfJs();
-      const bytes = await getPdfBytes(url);
-      const task = window.pdfjsLib.getDocument({data:bytes});
-      const thumbPdf = await task.promise;
-      try {
-        const page = await thumbPdf.getPage(1);
-        const base = page.getViewport({scale:1});
-        const targetWidth = 210;
-        const scale = Math.min(0.42, targetWidth / base.width);
-        const viewport = page.getViewport({scale});
-        const canvas = document.createElement("canvas");
-        const context = canvas.getContext("2d", {alpha:false});
-        canvas.width = Math.max(1,Math.ceil(viewport.width));
-        canvas.height = Math.max(1,Math.ceil(viewport.height));
-        await page.render({canvasContext:context,viewport}).promise;
-        const image = canvas.toDataURL("image/jpeg",0.78);
-        canvas.width = 1;
-        canvas.height = 1;
-        return image;
-      } finally {
-        await thumbPdf.destroy();
-      }
-    })();
-
-    thumbnailPromises.set(url,promise);
     try {
-      return await promise;
-    } catch (error) {
-      thumbnailPromises.delete(url);
-      throw error;
+      const lib = await loadPdfJs();
+      const cached = await DB.get(book.url);
+      let data;
+
+      if (cached && cached.data) {
+        data = cached.data;
+      } else {
+        const response = await fetch(book.url);
+        if (!response.ok) throw new Error("Could not load thumbnail PDF");
+        data = await response.arrayBuffer();
+      }
+
+      const task = lib.getDocument({ data });
+      const doc = await task.promise;
+      const first = await doc.getPage(1);
+      const viewport = first.getViewport({ scale: 0.35 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      const context = canvas.getContext("2d");
+      await first.render({ canvasContext: context, viewport }).promise;
+
+      const image = document.createElement("img");
+      image.className = "aero-book-thumb";
+      image.alt = "";
+      image.src = canvas.toDataURL("image/jpeg", 0.72);
+      element.insertBefore(image, loading);
+      loading.remove();
+      doc.destroy();
+    } catch (_) {
+      loading.textContent = "PDF";
     }
   }
 
-  function attachBookThumbnail(button,book) {
-    const placeholder = document.createElement("span");
-    placeholder.className = "aero-book-thumb-loading";
-    placeholder.textContent = "Loading preview…";
+  function renderBooks(books, statusText) {
+    library.innerHTML = "";
 
-    const image = document.createElement("img");
-    image.className = "aero-book-thumb";
-    image.alt = "";
-    image.loading = "lazy";
-    image.style.display = "none";
+    const heading = document.createElement("h2");
+    heading.className = "aero-library-heading";
+    heading.textContent = "Aero Library";
+    library.appendChild(heading);
 
-    const title = document.createElement("span");
-    title.className = "aero-book-title";
-    title.textContent = book.title || "PDF";
-
-    button.append(placeholder,image,title);
-
-    makePdfThumbnail(book.url).then(src => {
-      if (!button.isConnected) return;
-      image.src = src;
-      image.style.display = "block";
-      placeholder.remove();
-    }).catch(error => {
-      if (!button.isConnected) return;
-      placeholder.textContent = "Preview unavailable";
-      console.warn("Aero thumbnail error:",book.url,error);
-    });
-  }
-
-  function renderBooks(books,status) {
-    library.innerHTML = `
-      <h1 class="aero-library-heading">My Bookshelf</h1>
-      <div class="aero-tabs">
-        <button data-tab="books">▤ Bookshelf</button>
-        <button data-tab="upload">＋ Upload Books</button>
-      </div>
-      <input class="aero-field" data-book-search type="search"
-        placeholder="Search your books by title or folder…"
-        aria-label="Search library" style="max-width:520px;margin:0 0 12px">
-      <div class="aero-status"></div>
-      <div class="aero-library-content"></div>
+    const tabs = document.createElement("div");
+    tabs.className = "aero-tabs";
+    tabs.innerHTML = `
+      <button type="button" data-tab="books">Bookshelf</button>
+      <button type="button" data-tab="upload">Upload PDFs</button>
+      <button type="button" data-action="burn" class="aero-danger">Burn Aero Data</button>
     `;
+    library.appendChild(tabs);
 
-    const statusEl = library.querySelector(".aero-status");
-    statusEl.textContent = status || `${books.length} books`;
+    const status = document.createElement("p");
+    status.className = "aero-status";
+    status.textContent = statusText;
+    library.appendChild(status);
 
-    const content = library.querySelector(".aero-library-content");
-    const search = library.querySelector("[data-book-search]");
+    const search = document.createElement("input");
+    search.className = "aero-field";
+    search.placeholder = "Search your bookshelf…";
+    search.setAttribute("aria-label", "Search bookshelf");
+    library.appendChild(search);
+
+    const shelf = document.createElement("div");
+    shelf.className = "aero-shelf";
+    library.appendChild(shelf);
+
+    const empty = document.createElement("div");
+    empty.className = "aero-empty";
+    empty.textContent = "No PDF books found.";
+    empty.style.display = books.length ? "none" : "block";
+    library.appendChild(empty);
 
     function drawBooks() {
-      const query = search.value.trim().toLocaleLowerCase();
+      const query = search.value.trim().toLowerCase();
+      const filtered = books.filter(book => book.title.toLowerCase().includes(query));
+      shelf.innerHTML = "";
+      empty.style.display = filtered.length ? "none" : "block";
 
-      const filtered = books.filter(book => {
-        const title = (book.title || "").toLocaleLowerCase();
-        const path = (book.path || "").toLocaleLowerCase();
-        return title.includes(query) || path.includes(query);
+      filtered.forEach(book => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "aero-book";
+        button.title = book.title;
+        button.style.setProperty("--book-color", `hsl(${(book.title.length * 37) % 360} 35% 35%)`);
+
+        const title = document.createElement("span");
+        title.className = "aero-book-title";
+        title.textContent = book.title;
+        button.appendChild(title);
+
+        button.addEventListener("click", () => openBook(book.url, book.title));
+        shelf.appendChild(button);
+        attachBookThumbnail(book, button);
       });
-
-      content.innerHTML = "";
-
-      const count = document.createElement("div");
-      count.className = "aero-status";
-      count.textContent = `${filtered.length} of ${books.length} books`;
-      content.appendChild(count);
-
-      if (!filtered.length) {
-        const empty = document.createElement("div");
-        empty.className = "aero-empty";
-        empty.textContent = query
-          ? `No books match “${search.value.trim()}”.`
-          : "No PDF books found in this repository.";
-        content.appendChild(empty);
-        return;
-      }
-
-      for (let i = 0; i < filtered.length; i += 6) {
-        const shelf = document.createElement("div");
-        shelf.className = "aero-shelf";
-
-        for (const book of filtered.slice(i,i+6)) {
-          const b = document.createElement("button");
-          b.className = "aero-book";
-          b.style.setProperty("--book-color",
-            ["#71433c","#315a70","#5e5034","#485a43","#59446b","#814d34"][Math.floor(Math.random()*6)]
-          );
-          b.title = book.path || book.url;
-          attachBookThumbnail(b,book);
-          b.addEventListener("click",() => openBook(book.url,book.title));
-          shelf.appendChild(b);
-        }
-
-        content.appendChild(shelf);
-      }
     }
 
     function drawUpload() {
-      search.style.display = "none";
+      library.innerHTML = "";
 
-      content.innerHTML = `
-        <div class="aero-upload-panel">
-          <h2 style="font-weight:400;margin-top:0">Add books to your library</h2>
-          <p class="aero-small">Files will be committed to the repository configured in bookmode.</p>
-          <label>GitHub fine-grained token</label>
-          <input class="aero-field" data-token type="password" autocomplete="off" placeholder="github_pat_…">
-          <label><input type="checkbox" data-remember checked> Remember login on this device</label>
-          <div style="margin:8px 0 14px">
-            <button type="button" data-forget>Forget saved login</button>
-          </div>
-          <label>Repository folder</label>
-          <input class="aero-field" data-folder value="books" placeholder="books">
-          <label>PDF files</label>
-          <div class="aero-drop" data-drop>
-            <strong>Drop PDF files here</strong>
-            <p class="aero-small">or tap to browse your device</p>
-            <input data-files type="file" accept="application/pdf,.pdf" multiple hidden>
-          </div>
-          <div data-file-list></div>
-          <button type="button" data-upload>Upload to GitHub</button>
-          <button type="button" class="aero-danger" data-burn style="margin-left:7px">🔥 BURN THIS SESSION</button>
-          <p class="aero-status" data-upload-status aria-live="polite"></p>
-          <p class="aero-small">Use a fine-grained token limited to this repository with Contents read/write permission. Browser storage is not encrypted. Anyone with access to this browser profile may be able to retrieve a remembered token.</p>
+      const heading = document.createElement("h2");
+      heading.className = "aero-library-heading";
+      heading.textContent = "Upload PDFs";
+      library.appendChild(heading);
+
+      const panel = document.createElement("div");
+      panel.className = "aero-upload-panel";
+      library.appendChild(panel);
+
+      panel.innerHTML = `
+        <label class="aero-small" for="aero-access-key">GitHub write token</label>
+        <input class="aero-field" id="aero-access-key" data-access-key type="password"
+          placeholder="Paste your GitHub write token" autocomplete="off" spellcheck="false">
+        <label class="aero-small" for="aero-folder">Destination folder in repository</label>
+        <input class="aero-field" id="aero-folder" data-folder value="books" placeholder="books">
+        <div class="aero-drop" data-drop>
+          <strong>Drop PDF files here</strong>
+          <div class="aero-small">or click to choose files · PDF only · 20 MB maximum per file</div>
+          <input data-files type="file" accept="application/pdf,.pdf" multiple hidden>
         </div>
+        <div data-file-list></div>
+        <p class="aero-small" data-upload-status>Choose PDFs to upload to this repository.</p>
+        <button type="button" data-upload>Upload to GitHub</button>
+        <button type="button" data-back>Back to bookshelf</button>
       `;
 
-      const tokenInput = content.querySelector("[data-token]");
-      const remember = content.querySelector("[data-remember]");
-      const folderInput = content.querySelector("[data-folder]");
-      const fileInput = content.querySelector("[data-files]");
-      const drop = content.querySelector("[data-drop]");
-      const fileList = content.querySelector("[data-file-list]");
-      const uploadStatus = content.querySelector("[data-upload-status]");
-      const uploadButton = content.querySelector("[data-upload]");
+      const keyInput = panel.querySelector("[data-access-key]");
+      const folderInput = panel.querySelector("[data-folder]");
+      const fileInput = panel.querySelector("[data-files]");
+      const drop = panel.querySelector("[data-drop]");
+      const fileList = panel.querySelector("[data-file-list]");
+      const uploadStatus = panel.querySelector("[data-upload-status]");
+      const uploadButton = panel.querySelector("[data-upload]");
+      const backButton = panel.querySelector("[data-back]");
+
       let selected = [];
-
-      tokenInput.value = getToken();
-
-      content.querySelector("[data-forget]").addEventListener("click",() => {
-        forgetToken();
-        tokenInput.value = "";
-        uploadStatus.textContent = "Saved login forgotten.";
-      });
-
-      function addFiles(files) {
-        for (const file of files) {
-          if (!/\.pdf$/i.test(file.name)) continue;
-          if (!selected.some(x => x.name === file.name && x.size === file.size)) selected.push(file);
-        }
-        drawFiles();
-      }
 
       function drawFiles() {
         fileList.innerHTML = "";
 
-        selected.forEach((file,index) => {
+        selected.forEach((file, index) => {
           const row = document.createElement("div");
           row.className = "aero-file-row";
 
-          const input = document.createElement("input");
-          input.className = "aero-field";
-          input.style.margin = "0";
-          input.dataset.filename = String(index);
-          input.value = file.name.replace(/\.pdf$/i,"");
+          const name = document.createElement("span");
+          name.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
 
           const remove = document.createElement("button");
           remove.type = "button";
           remove.textContent = "Remove";
-          remove.addEventListener("click",() => {
-            selected.splice(index,1);
+          remove.addEventListener("click", () => {
+            selected.splice(index, 1);
             drawFiles();
           });
 
-          row.append(input,remove);
+          row.append(name, remove);
           fileList.appendChild(row);
         });
       }
 
-      drop.addEventListener("click",() => fileInput.click());
-      fileInput.addEventListener("change",() => {
-        addFiles(fileInput.files);
-        fileInput.value = "";
+      function addFiles(files) {
+        for (const file of files) {
+          if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") continue;
+          if (file.size > 20 * 1024 * 1024) {
+            uploadStatus.textContent = `${file.name} is larger than 20 MB and was not added.`;
+            continue;
+          }
+          if (!selected.some(item => item.name === file.name && item.size === file.size)) {
+            selected.push(file);
+          }
+        }
+        drawFiles();
+      }
+
+      drop.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => addFiles(fileInput.files));
+      drop.addEventListener("dragover", event => {
+        event.preventDefault();
+        drop.style.borderColor = "#d8ecff";
+      });
+      drop.addEventListener("dragleave", () => {
+        drop.style.borderColor = "";
+      });
+      drop.addEventListener("drop", event => {
+        event.preventDefault();
+        drop.style.borderColor = "";
+        addFiles(event.dataTransfer.files);
       });
 
-      drop.addEventListener("dragover",e => {
-        e.preventDefault();
-        drop.style.background = "#405c74";
-      });
+      backButton.addEventListener("click", openShelf);
 
-      drop.addEventListener("dragleave",() => {
-        drop.style.background = "#26394c";
-      });
+      uploadButton.addEventListener("click", async () => {
+        const key = keyInput.value.trim();
+        const folder = folderInput.value.trim().replace(/^\/+|\/+$/g, "");
 
-      drop.addEventListener("drop",e => {
-        e.preventDefault();
-        drop.style.background = "#26394c";
-        addFiles(e.dataTransfer.files);
-      });
-
-      content.querySelector("[data-burn]").addEventListener("click",burnAeroData);
-
-      uploadButton.addEventListener("click",async () => {
-        const token = tokenInput.value.trim();
-        const folder = folderInput.value.trim().replace(/^\/+|\/+$/g,"");
-
-        if (!token) {
-          uploadStatus.textContent = "Enter your GitHub token first.";
+        if (!key) {
+          uploadStatus.textContent = "Enter your GitHub write token first.";
+          keyInput.focus();
           return;
         }
 
@@ -788,97 +487,114 @@
           return;
         }
 
-        if (remember.checked) {
-          if (!saveToken(token)) {
-            uploadStatus.textContent = "Could not save login in browser storage.";
+        const files = [];
+
+        for (const file of selected) {
+          const filename = file.name.replace(/\.pdf$/i, "").trim();
+          if (!filename || filename === "." || filename === ".." || /[\\/]/.test(filename)) {
+            uploadStatus.textContent = `Invalid filename: ${file.name}`;
             return;
           }
-        } else {
-          forgetToken();
+
+          if (file.size > 20 * 1024 * 1024) {
+            uploadStatus.textContent = `${file.name} is larger than 20 MB.`;
+            return;
+          }
+
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          let binary = "";
+          const chunk = 0x8000;
+
+          for (let offset = 0; offset < bytes.length; offset += chunk) {
+            binary += String.fromCharCode(
+              ...bytes.subarray(offset, Math.min(offset + chunk, bytes.length))
+            );
+          }
+
+          files.push({
+            filename: `${filename}.pdf`,
+            content: btoa(binary)
+          });
         }
 
         uploadButton.disabled = true;
+        keyInput.disabled = true;
 
         try {
-          const {owner,repo} = parseRepo(repoUrl);
-          const headers = {
-            Authorization:`Bearer ${token}`,
-            Accept:"application/vnd.github+json",
-            "X-GitHub-Api-Version":"2022-11-28"
-          };
+          uploadStatus.textContent = "Uploading directly to GitHub…";
 
-          const repoResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}`,{headers});
-          if (!repoResponse.ok) throw new Error(`Repository access failed: HTTP ${repoResponse.status}`);
+          const { owner, repo } = parseRepo(repoUrl);
+          if (!owner || !repo) {
+            throw new Error("The bookmode attribute must contain a GitHub repository URL.");
+          }
 
-          const repoInfo = await repoResponse.json();
-          const branch = repoInfo.default_branch;
-
-          for (let i=0;i<selected.length;i++) {
-            const file = selected[i];
-            const nameInput = fileList.querySelector(`[data-filename="${i}"]`);
-            const filename = (nameInput?.value || "").trim();
-
-            if (!filename || /[\\/]/.test(filename) || filename === "." || filename === "..") {
-              throw new Error(`Invalid filename for ${file.name}.`);
-            }
-
-            if (file.size > 20 * 1024 * 1024) {
-              throw new Error(`${file.name} is over 20 MB. This uploader is limited to 20 MB per PDF.`);
-            }
-
-            const path = `${folder ? folder + "/" : ""}${filename}.pdf`;
+          for (const file of files) {
+            const path = [folder, file.filename].filter(Boolean).join("/");
             const encodedPath = path.split("/").map(encodeURIComponent).join("/");
-            const existing = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`,{headers});
+            const endpoint = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
 
-            if (existing.ok) throw new Error(`${path} already exists. Choose a different filename.`);
-            if (existing.status !== 404) throw new Error(`Could not check ${path}: HTTP ${existing.status}`);
-
-            uploadStatus.textContent = `Uploading ${i+1} of ${selected.length}: ${filename}.pdf`;
-
-            const bytes = new Uint8Array(await file.arrayBuffer());
-            let binary = "";
-            const chunk = 0x8000;
-
-            for (let offset=0;offset<bytes.length;offset+=chunk) {
-              binary += String.fromCharCode(...bytes.subarray(offset,Math.min(offset+chunk,bytes.length)));
-            }
-
-            const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}`,{
-              method:"PUT",
-              headers:{...headers,"Content-Type":"application/json"},
-              body:JSON.stringify({
-                message:`Add book: ${filename}.pdf`,
-                content:btoa(binary),
-                branch
-              })
+            let sha;
+            const existing = await fetch(endpoint, {
+              headers: {
+                "Accept": "application/vnd.github+json",
+                "Authorization": `Bearer ${key}`,
+                "X-GitHub-Api-Version": "2022-11-28"
+              }
             });
 
+            if (existing.ok) {
+              const existingData = await existing.json();
+              sha = existingData.sha;
+            } else if (existing.status !== 404) {
+              const errorData = await existing.json().catch(() => ({}));
+              throw new Error(errorData.message || `GitHub check failed: HTTP ${existing.status}`);
+            }
+
+            const payload = {
+              message: `Add or update ${path} via Aero Reader`,
+              content: file.content
+            };
+            if (sha) payload.sha = sha;
+
+            const response = await fetch(endpoint, {
+              method: "PUT",
+              headers: {
+                "Accept": "application/vnd.github+json",
+                "Authorization": `Bearer ${key}`,
+                "Content-Type": "application/json",
+                "X-GitHub-Api-Version": "2022-11-28"
+              },
+              body: JSON.stringify(payload)
+            });
+
+            const result = await response.json().catch(() => ({}));
             if (!response.ok) {
-              const details = await response.json().catch(() => ({}));
-              throw new Error(details.message || `Upload failed: HTTP ${response.status}`);
+              throw new Error(result.message || `GitHub upload failed: HTTP ${response.status}`);
             }
           }
 
-          uploadStatus.textContent = "All books uploaded successfully!";
+          uploadStatus.textContent = "All books uploaded successfully to GitHub!";
+          keyInput.value = "";
           selected = [];
           drawFiles();
-          setTimeout(openShelf,1200);
+          setTimeout(openShelf, 1200);
         } catch (e) {
           uploadStatus.textContent = "Upload error: " + e.message;
-          console.error("Aero upload error:",e);
+          console.error("Aero upload error:", e);
         } finally {
           uploadButton.disabled = false;
+          keyInput.disabled = false;
         }
       });
     }
 
-    library.querySelector('[data-tab="books"]').addEventListener("click",() => {
+    library.querySelector('[data-tab="books"]').addEventListener("click", () => {
       search.style.display = "block";
       drawBooks();
     });
 
-    library.querySelector('[data-tab="upload"]').addEventListener("click",drawUpload);
-    search.addEventListener("input",drawBooks);
+    library.querySelector('[data-tab="upload"]').addEventListener("click", drawUpload);
+    search.addEventListener("input", drawBooks);
     drawBooks();
   }
 
@@ -896,20 +612,31 @@
       bookshelfItems = onlineBooks;
 
       let cached = [];
-      try { cached = await DB.all(); } catch (_) {}
+      try {
+        cached = await DB.all();
+      } catch (_) {}
 
-      const cachedUrls = new Set(cached.filter(x => Date.now()-x.lastRead <= EXPIRY_MS).map(x => x.url));
-      const books = onlineBooks.map(b => ({...b,cached:cachedUrls.has(b.url)}));
+      const cachedUrls = new Set(
+        cached.filter(x => Date.now() - x.lastRead <= EXPIRY_MS).map(x => x.url)
+      );
+      const books = onlineBooks.map(b => ({ ...b, cached: cachedUrls.has(b.url) }));
 
-      renderBooks(books,`${books.length} PDFs · ${cachedUrls.size} cached for offline reading`);
+      renderBooks(books, `${books.length} PDFs · ${cachedUrls.size} cached for offline reading`);
     } catch (e) {
       let cached = [];
-      try { cached = await DB.all(); } catch (_) {}
+      try {
+        cached = await DB.all();
+      } catch (_) {}
 
-      const valid = cached.filter(x => Date.now()-x.lastRead <= EXPIRY_MS);
-      const offlineBooks = valid.map(x => ({title:x.title,url:x.url,path:x.title,cached:true}));
+      const valid = cached.filter(x => Date.now() - x.lastRead <= EXPIRY_MS);
+      const offlineBooks = valid.map(x => ({
+        title: x.title,
+        url: x.url,
+        path: x.title,
+        cached: true
+      }));
 
-      renderBooks(offlineBooks,`Offline bookshelf · ${offlineBooks.length} cached PDFs · ${e.message}`);
+      renderBooks(offlineBooks, `Offline bookshelf · ${offlineBooks.length} cached PDFs · ${e.message}`);
     }
   }
 
@@ -933,7 +660,9 @@
     renderVersion++;
 
     if (renderTask) {
-      try { renderTask.cancel(); } catch (_) {}
+      try {
+        renderTask.cancel();
+      } catch (_) {}
       renderTask = null;
     }
 
@@ -953,7 +682,7 @@
     }
   }
 
-  root.addEventListener("click",event => {
+  root.addEventListener("click", event => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
 
@@ -961,6 +690,11 @@
 
     if (action === "back") {
       openShelf();
+      return;
+    }
+
+    if (action === "burn") {
+      burnAeroData();
       return;
     }
 
@@ -973,9 +707,9 @@
       turnPage(1);
       return;
     } else if (action === "plus") {
-      zoom = Math.min(zoom+.15,3);
+      zoom = Math.min(zoom + 0.15, 3);
     } else if (action === "minus") {
-      zoom = Math.max(zoom-.15,.4);
+      zoom = Math.max(zoom - 0.15, 0.4);
     } else {
       return;
     }
@@ -983,7 +717,255 @@
     renderPage();
   });
 
-  wrap.addEventListener("click",event => {
+  const toolbar = document.createElement("div");
+  toolbar.className = "aero-toolbar";
+  toolbar.innerHTML = `
+    <div class="aero-controls">
+      <button type="button" data-action="back" style="display:none">← Library</button>
+      <button type="button" data-action="prev" aria-label="Previous page">◀</button>
+      <button type="button" data-action="next" aria-label="Next page">▶</button>
+      <div class="aero-page">
+        <input type="number" min="1" value="1" aria-label="Page number">
+        <span class="aero-total">/ 1</span>
+      </div>
+    </div>
+    <div class="aero-zoom">
+      <button type="button" data-action="minus" aria-label="Zoom out">−</button>
+      <span class="aero-zoom-label">100%</span>
+      <button type="button" data-action="plus" aria-label="Zoom in">+</button>
+    </div>
+  `;
+
+  const stage = document.createElement("div");
+  stage.className = "aero-stage";
+
+  const wrap = document.createElement("div");
+  wrap.className = "aero-page-wrap";
+  stage.appendChild(wrap);
+
+  const loading = document.createElement("div");
+  loading.className = "aero-loading";
+  loading.textContent = "Loading PDF…";
+  stage.appendChild(loading);
+
+  const library = document.createElement("div");
+  library.className = "aero-library";
+  library.style.display = "none";
+
+  root.append(toolbar, stage, library);
+  root.appendChild(style);
+
+  const pageInput = toolbar.querySelector(".aero-page input");
+  const totalLabel = toolbar.querySelector(".aero-total");
+  const zoomLabel = toolbar.querySelector(".aero-zoom-label");
+  const backButton = toolbar.querySelector('[data-action="back"]');
+
+  function updateControls() {
+    pageInput.value = pageNumber;
+    totalLabel.textContent = `/ ${pdf ? pdf.numPages : 1}`;
+    zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+
+    toolbar.querySelector('[data-action="prev"]').disabled = !pdf || pageNumber <= 1;
+    toolbar.querySelector('[data-action="next"]').disabled = !pdf || pageNumber >= pdf.numPages;
+    pageInput.disabled = !pdf;
+  }
+
+  async function openBook(url, title) {
+    currentUrl = url;
+    pageNumber = 1;
+    zoom = 1;
+    pdf = null;
+    renderVersion++;
+
+    library.style.display = "none";
+    stage.style.display = "flex";
+    toolbar.style.display = "flex";
+    backButton.style.display = repoUrl ? "inline-block" : "none";
+    loading.style.display = "block";
+    loading.textContent = `Loading ${title}…`;
+    wrap.innerHTML = "";
+
+    updateControls();
+
+    try {
+      const lib = await loadPdfJs();
+      let data;
+
+      try {
+        const cached = await DB.get(url);
+        if (cached && cached.data) data = cached.data;
+      } catch (_) {}
+
+      if (!data) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`PDF request failed: HTTP ${response.status}`);
+        data = await response.arrayBuffer();
+
+        try {
+          await DB.put({
+            url,
+            title,
+            data,
+            lastRead: Date.now()
+          });
+        } catch (_) {}
+      }
+
+      const task = lib.getDocument({ data });
+      pdf = await task.promise;
+
+      saveHistory(url, title);
+      loading.style.display = "none";
+      updateControls();
+      await renderPage();
+    } catch (e) {
+      loading.style.display = "block";
+      loading.textContent = `Could not open PDF: ${e.message}`;
+    }
+  }
+
+  async function renderPage() {
+    if (!pdf) return;
+
+    const version = ++renderVersion;
+    if (renderTask) {
+      try {
+        renderTask.cancel();
+      } catch (_) {}
+      renderTask = null;
+    }
+
+    wrap.innerHTML = "";
+    loading.style.display = "block";
+    loading.textContent = "Rendering pages…";
+
+    const mobile = window.matchMedia("(max-width:520px)").matches;
+    const pages = mobile
+      ? [pageNumber]
+      : [pageNumber, pageNumber + 1].filter(n => n <= pdf.numPages);
+
+    const spread = document.createElement("div");
+    spread.className = "aero-book-spread";
+
+    for (const number of pages) {
+      const page = await pdf.getPage(number);
+      if (version !== renderVersion) return;
+
+      const baseViewport = page.getViewport({ scale: 1 });
+      const availableWidth = Math.max(280, stage.clientWidth - (mobile ? 18 : 60));
+      const availableHeight = Math.max(300, stage.clientHeight - 48);
+      const pageCount = mobile ? 1 : pages.length;
+      const fitScale = Math.min(
+        availableWidth / (baseViewport.width * pageCount),
+        availableHeight / baseViewport.height
+      );
+      const scale = fitScale * zoom;
+      const viewport = page.getViewport({ scale });
+
+      const pageBox = document.createElement("div");
+      pageBox.className = "aero-book-page";
+
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { alpha: false });
+      const outputScale = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.floor(viewport.width * outputScale);
+      canvas.height = Math.floor(viewport.height * outputScale);
+      canvas.style.width = `${viewport.width}px`;
+      canvas.style.height = `${viewport.height}px`;
+
+      pageBox.appendChild(canvas);
+      spread.appendChild(pageBox);
+
+      const renderViewport = page.getViewport({ scale: scale * outputScale });
+      renderTask = page.render({
+        canvasContext: context,
+        viewport: renderViewport
+      });
+
+      try {
+        await renderTask.promise;
+      } catch (e) {
+        if (e.name !== "RenderingCancelledException") throw e;
+        return;
+      }
+
+      if (version !== renderVersion) return;
+
+      const annotations = await page.getAnnotations();
+      const links = document.createElement("div");
+      links.className = "aero-links";
+
+      annotations.forEach(annotation => {
+        if (annotation.subtype !== "Link" || !annotation.rect) return;
+
+        const rect = viewport.convertToViewportRectangle(annotation.rect);
+        const left = Math.min(rect[0], rect[2]);
+        const top = Math.min(rect[1], rect[3]);
+        const width = Math.abs(rect[0] - rect[2]);
+        const height = Math.abs(rect[1] - rect[3]);
+
+        const anchor = document.createElement("a");
+        anchor.style.left = `${left}px`;
+        anchor.style.top = `${top}px`;
+        anchor.style.width = `${width}px`;
+        anchor.style.height = `${height}px`;
+        anchor.title = "Open PDF link";
+
+        if (annotation.url) {
+          anchor.href = annotation.url;
+          anchor.target = "_blank";
+          anchor.rel = "noopener noreferrer";
+        } else if (annotation.dest) {
+          anchor.href = "#";
+          anchor.addEventListener("click", event => {
+            event.preventDefault();
+            pdf.getDestination(annotation.dest).then(destination => {
+              if (!destination) return;
+              pdf.getPageIndex(destination[0]).then(index => {
+                pageNumber = index + 1;
+                renderPage();
+              });
+            });
+          });
+        }
+
+        links.appendChild(anchor);
+      });
+
+      pageBox.appendChild(links);
+    }
+
+    if (version !== renderVersion) return;
+
+    wrap.appendChild(spread);
+    loading.style.display = "none";
+    updateControls();
+  }
+
+  function turnPage(direction) {
+    if (!pdf || isTurning) return;
+
+    const next = pageNumber + direction * (window.matchMedia("(max-width:520px)").matches ? 1 : 2);
+    if (next < 1 || next > pdf.numPages) return;
+
+    isTurning = true;
+    const sheet = document.createElement("div");
+    sheet.className = "aero-flip-sheet";
+    wrap.appendChild(sheet);
+
+    requestAnimationFrame(() => sheet.classList.add("turning"));
+
+    setTimeout(() => {
+      pageNumber = next;
+      renderPage().finally(() => {
+        sheet.remove();
+        isTurning = false;
+      });
+    }, 260);
+  }
+
+  wrap.addEventListener("click", event => {
     if (event.target.closest("a")) return;
 
     const rect = wrap.getBoundingClientRect();
@@ -992,101 +974,99 @@
     if (window.matchMedia("(max-width:520px)").matches) {
       turnPage(1);
     } else {
-      turnPage(x < rect.width/2 ? -1 : 1);
+      turnPage(x < rect.width / 2 ? -1 : 1);
     }
   });
 
-  pageInput.addEventListener("change",() => {
+  pageInput.addEventListener("change", () => {
     if (!pdf) return;
 
     const n = Number(pageInput.value);
     if (!Number.isFinite(n)) return updateControls();
 
-    pageNumber = Math.max(1,Math.min(pdf.numPages,Math.floor(n)));
+    pageNumber = Math.max(1, Math.min(pdf.numPages, Math.floor(n)));
     if (pageNumber > 1 && pageNumber % 2 === 1) pageNumber--;
     renderPage();
   });
 
   root.tabIndex = 0;
 
-  root.addEventListener("keydown",event => {
+  root.addEventListener("keydown", event => {
     if (event.target.matches("input,button,a,textarea,select")) return;
     if (!pdf) return;
 
-    switch(event.key) {
+    switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
-        stage.scrollBy({top:85,behavior:"smooth"});
+        stage.scrollBy({ top: 85, behavior: "smooth" });
         break;
-
       case "ArrowUp":
         event.preventDefault();
-        stage.scrollBy({top:-85,behavior:"smooth"});
+        stage.scrollBy({ top: -85, behavior: "smooth" });
         break;
-
       case "ArrowRight":
         event.preventDefault();
         turnPage(1);
         break;
-
       case "ArrowLeft":
         event.preventDefault();
         turnPage(-1);
         break;
-
       case "PageDown":
         event.preventDefault();
-        stage.scrollBy({top:stage.clientHeight*.85,behavior:"smooth"});
+        stage.scrollBy({ top: stage.clientHeight * 0.85, behavior: "smooth" });
         break;
-
       case "PageUp":
         event.preventDefault();
-        stage.scrollBy({top:-stage.clientHeight*.85,behavior:"smooth"});
+        stage.scrollBy({ top: -stage.clientHeight * 0.85, behavior: "smooth" });
         break;
-
       case "Home":
         event.preventDefault();
         pageNumber = 1;
         renderPage();
         break;
-
       case "End":
         event.preventDefault();
-        pageNumber = Math.max(1,pdf.numPages-1);
+        pageNumber = Math.max(1, pdf.numPages - 1);
         if (pageNumber > 1 && pageNumber % 2 === 1) pageNumber--;
         renderPage();
         break;
     }
   });
 
-  stage.addEventListener("touchstart",event => {
+  stage.addEventListener("touchstart", event => {
     if (event.touches.length === 1) {
-      touchStart = {x:event.touches[0].clientX,y:event.touches[0].clientY};
+      touchStart = {
+        x: event.touches[0].clientX,
+        y: event.touches[0].clientY
+      };
       pinchStart = null;
     } else if (event.touches.length === 2 && pdf) {
-      const a = event.touches[0], b = event.touches[1];
+      const a = event.touches[0];
+      const b = event.touches[1];
       pinchStart = {
-        distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),
+        distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
         zoom
       };
       touchStart = null;
     }
-  },{passive:true});
+  }, { passive: true });
 
-  stage.addEventListener("touchmove",event => {
+  stage.addEventListener("touchmove", event => {
     if (event.touches.length !== 2 || !pinchStart || !pdf) return;
 
-    const a = event.touches[0], b = event.touches[1];
-    const distance = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-    const next = Math.max(.4,Math.min(3,pinchStart.zoom*distance/pinchStart.distance));
+    const a = event.touches[0];
+    const b = event.touches[1];
+    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const next = Math.max(0.4, Math.min(3, pinchStart.zoom * distance / pinchStart.distance));
 
-    if (Math.abs(next-zoom)>.08) {
+    if (Math.abs(next - zoom) > 0.08) {
       zoom = next;
       renderPage();
     }
-  },{passive:true});
+  }, { passive: true });
 
-  stage.addEventListener("touchend",event => {
+  stage.addEventListener("touchend", event => {
     if (pinchStart) {
       if (event.touches.length < 2) pinchStart = null;
       return;
@@ -1095,27 +1075,26 @@
     if (!touchStart || !pdf) return;
 
     const t = event.changedTouches[0];
-    const dx = t.clientX-touchStart.x;
-    const dy = t.clientY-touchStart.y;
+    const dx = t.clientX - touchStart.x;
+    const dy = t.clientY - touchStart.y;
     touchStart = null;
 
-    if (Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.4) {
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.4) {
       if (dx < 0) {
         turnPage(1);
       } else if (dx > 0) {
         turnPage(-1);
       }
     }
-  },{passive:true});
+  }, { passive: true });
 
   updateControls();
-
   DB.clean().catch(() => {});
 
   if (repoUrl) {
     openShelf();
   } else if (pdfUrl) {
-    openBook(pdfUrl,"Document");
+    openBook(pdfUrl, "Document");
   } else {
     loading.textContent = "No PDF URL provided.";
   }
